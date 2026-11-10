@@ -1,0 +1,26 @@
+# Данные сервера: мир, игроки, логи
+data/
+world/
+logs/
+*.log
+
+# Бэкапы и архивы
+backups/
+*.tar.gz
+*.zip
+
+# Секреты
+.env
+*.pem
+*.key
+id_*
+rcon_password*
+
+# Сборка Rust (если когда-нибудь понадобится)
+target/
+
+# Система и редакторы
+.DS_Store
+.idea/
+.vscode/
+*.swp
