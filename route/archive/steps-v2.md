@@ -23,3 +23,5 @@
 | Новая версия образа ломает сервер | Шаг 4 (тег закреплён, обновление — вручную) |
 | Открытый сервер в интернете атакуют | Шаг 6 |
 
+| Официальный `docker-compose.yml`: порт 25565, данные в `./data:/pumpkin`, процесс от UID 2613, `read_only`, `cap_drop: ALL`, `restart: unless-stopped` | [docker-compose.yml](https://github.com/Pumpkin-MC/Pumpkin/blob/master/docker-compose.yml) | 10.11.2026 |
+| Настройки — в `pumpkin.toml`; есть RCON и whitelist. Точные имена ключей (online-mode, лимит игроков и т. п.) — не проверено, смотрим в файле на шаге 1 | docs.pumpkinmc.org | 10.11.2026 |
