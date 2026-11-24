@@ -21,23 +21,10 @@
 
 | Факт | Источник | Дата |
 |---|---|---|
-| `horizon-rust/horizon`, `horizon-mod-template`, `horizon-native-mod-template`, `horizon-mods` — 404 | gh api | 24.11 |
-| Книга моддинга и исходники `horizon-mod-api`, `cargo-horizon-mod`, `horizon-mod-wasm` — в форке `axqmx3/horizon` @ f1bb66f (той же сборки, что сервер на маке) | gh api | 24.11 |
-| Инструмент сборки (wasm и native) берёт подписанный SDK только с `horizon-rust/horizon/releases` — недоступен | книга `reference/sdk/01-release.md`, `03-in-a-project.md` | 24.11 |
 | `side = "server"` — мод только у сервера, игрокам не нужен; нельзя своих блоков и сущностей → агент = обычный моб игры | книга `how-to/content-mods.md` | 24.11 |
 | WASM-мод: без потоков, пустое окружение; доступ к файлам — `world_data_files()` в `<мир>/horizon-mod-data/<id>/` | книга `how-to/wasm-mods.md`, `how-to/mod-settings.md` | 24.11 |
 | В API есть: хук `server_chat`, `register_commands`, `messages().broadcast`, цели мобов (`EntityPart::register_goals`) | книга `how-to/entities/*`, `concepts/parts/entity-parts-and-mob-goals.md` | 24.11 |
-| Мак: 8 ГБ памяти, arm64, свободно 19 ГБ диска; Rust не установлен; у лаунчера своя Rust 1.99.1 (не установлена) | команды на маке | 24.11 |
-| **Обход SDK:** мод, лежащий внутри исходников игры и ссылающийся на их `crates/horizon-mod-api`, собирается `cargo-horizon-mod` без SDK (так собраны примеры книги) | исходник `cargo-horizon-mod/src/sdk_fetch.rs` (`game_tree`), `docs/modding/examples/wasm-hello` | 25.11 |
-| Сборка wasm: только Rust 1.99.1 + rust-src, `-Zbuild-std`; мод должен совпасть по «раскладке» с сервером f1bb66f и его `horizon-wasm-std.wasm` | `cargo-horizon-mod/src/wasm.rs`, `tools/ci/rust-version`, книга | 25.11 |
-| `server_chat` даёт ник, текст, можно ответить сразу (`replies`) или скрыть; движение — `move_to`, `stop_navigation`, `look_at` в целях моба; `world_data_files` доступен в wasm | `horizon-mod-vocab/src/hooks/server_chat.rs`, `entity/goals.rs`, `host/config.rs` | 25.11 |
-| Похожие моды (Mindcraft, Player2NPC, Tulpa): все под Fabric/NeoForge/Mineflayer, под Horizon готового нет. Уроки: действия — из списка, не код от модели (Mindcraft предупреждает об инъекциях); простое («ко мне», «стой») — без модели | разведчик, [mindcraft](https://github.com/mindcraft-bots/mindcraft), [player2npc](https://modrinth.com/mod/player2npc) | 25.11 |
-| LLM без платного ключа: локально Ollama (qwen3 1.7b ≈1,4 ГБ, 4b ≈2,5 ГБ на диске); Gemini API free (люди могут читать переписку; запрещён для ЕС); OpenRouter free ≈50 запросов/день | разведчик: [ollama](https://ollama.com/library/qwen3), [gemini terms](https://aistudio.google.com/docs/terms), [openrouter](https://openrouter.ai/docs/api-reference/limits) | 25.11 |
-| Подписка Claude: потребительские условия запрещают доступ «through a bot, script» — кроме API-ключа или «where we otherwise explicitly permit it»; Claude Code и Agent SDK на подписке разрешены для «ordinary, individual usage»; запрещено пускать через подписку запросы *других* людей. Агент слушает только владельца → `claude -p` у себя допустим по тексту, риск для аккаунта небольшой, но не ноль | [consumer-terms](https://www.anthropic.com/legal/consumer-terms), [legal](https://code.claude.com/docs/en/legal-and-compliance), проверил сам | 25.11 |
-| **Проба шага 1:** `cargo-horizon-mod` из форка (сборка 3,5 мин, `target` 848 МБ) собрал `agent_npc.hmod` (2,9 МБ) без SDK за 2,5 мин; сервер f1bb66f загрузил его (`wasm mods loaded (1)`), хук `server_tick` сработал, `broadcast` попал в лог | `~/horizon-probe/logs/latest.log` | 25.11 |
-| **Проба шага 2:** `claude -p --setting-sources "" --strict-mcp-config --model haiku --tools "" --no-session-persistence --system-prompt …` — ответ за 4,8–5,2 с (3 замера), фраза + действие из списка; с моими настройками 5,7–5,9 с; `--bare` не видит вход по подписке | замер на маке | 25.11 |
-| **Ускорение:** из ≈5 с на запуск `claude` уходит ≈2,5 с, модель — ≈1 с; рассуждений у haiku 0 токенов (effort не поможет). Один постоянный процесс (`--input-format stream-json --output-format stream-json --include-partial-messages`), ответ «действие первой строкой»: действие через 0,8–1,5 с, вся фраза через 1,0–1,6 с (3 замера), если не ждать итогового `result` | замер на маке | 25.11 |
-| **Не проверено:** ответ мода на чат игрока (нужен игрок — шаг 4); сколько памяти и секунд на ответ у локальной модели рядом с сервером | шаги 1, 2 | — |
+| **Не проверено:** ответ мода на чат игрока; голем слушается `move_to`; файлы из `server_tick` | шаг 4 | — |
 
 ## Шаги
 
@@ -45,7 +32,7 @@
 |---|-----|------------|-----|------------|---------------|----------|--------|
 | 1 | Проба: мод «привет» | Ставим Rust 1.99.1; скачиваем нужную часть исходников форка (~сотни МБ); внутри собираем `cargo-horizon-mod` и крошечный WASM-мод; кладём в `horizon-mods/` сервера | Claude | — | Сервер загрузил мод, код мода выполняется (строка в логе) | — | готово |
 | 2 | Проба LLM | `claude -p` по твоей подписке: малая модель, без инструментов, замер секунд на ответ. Медленно — Ollama и малая модель (память при работающем сервере) | Claude | — | Из терминала получен ответ модели, замер записан | — | готово |
-| 3 | Как устроить | Обмен мод ↔ помощник через файлы в папке мира; формат сообщений; список действий | Claude | — | Раздел «Структура проекта» заполнен | ревью | ждёт |
+| 3 | Как устроить | Обмен мод ↔ помощник через файлы в папке мира; формат сообщений; список действий | Claude | — | Раздел «Структура проекта» заполнен | ревью | в работе |
 | 4 | Мод: призыв, чат, движение | `/agent summon <имя>`, моб с именем; чат с именем агента → в файл; ответы из файла → в чат; действия «иди ко мне / следуй / стой» целями движения | Claude | — | На сервере агент призывается и ходит по команде из файла | ревью | ждёт |
 | 5 | Помощник | Маленькая программа на Python (без зависимостей): «ко мне / следуй / стой» ловит словами без модели; остальное — LLM, короткий ответ и одно действие из списка; один постоянный процесс `claude` (поток JSON), действие — первой строкой ответа, фраза — по `message_stop`; один запрос за раз, таймаут, память 10–20 реплик | Claude | — | Сообщение в чат → ответ агента в чате | ревью | ждёт |
 | 6 | Проверка безопасности | Ключ не в git; лимит запросов в сутки; LLM может выбрать только действие из списка (защита от «агент, выполни /op») | агент `provodnik:security-reviewer` | ядро: ключ и чужой текст из чата | Нет CRITICAL/HIGH | ревью | ждёт |
@@ -104,3 +91,4 @@
 - 25.11 — шаг 1 готов: Rust 1.99.1, исходники форка в `~/horizon-src`, мод собран без SDK и загружен сервером; диск: свободно 16 ГБ.
 - 25.11 — шаг 2 готов: `claude -p` haiku отвечает за ≈5 с; Ollama не нужна.
 - 25.11 — ускорение LLM: постоянный процесс + действие первым → ≈1,5 с вместо ≈5 с.
+- 25.11 — факты разбора и шагов 1–2 перенесены в `route/archive/` (предел ROUTE.md).
