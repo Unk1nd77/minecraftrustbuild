@@ -13,11 +13,15 @@ pub struct ServerboundPlayerAction {
 
 #[derive(AzBuf, Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Action {
+    // MC 26.3 put a new action at 1 and moved the rest up by one (the Horizon
+    // 26.3 server and its own client: START 0, ABORT 2, STOP 3, SWAP 7).
     StartDestroyBlock = 0,
-    AbortDestroyBlock = 1,
-    StopDestroyBlock = 2,
-    DropAllItems = 3,
-    DropItem = 4,
-    ReleaseUseItem = 5,
-    SwapItemWithOffhand = 6,
+    /// New in 26.3; the server ignores it (Horizon `packets.rs`: `1 => {}`).
+    Reserved1 = 1,
+    AbortDestroyBlock = 2,
+    StopDestroyBlock = 3,
+    DropAllItems = 4,
+    DropItem = 5,
+    ReleaseUseItem = 6,
+    SwapItemWithOffhand = 7,
 }
