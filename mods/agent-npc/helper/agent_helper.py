@@ -187,7 +187,14 @@ def parse_reply(text):
     first = lines[0].lower().strip(" .:*`")
     if first in ACTIONS:
         say = " ".join(lines[1:])
+    elif first.isascii() and first.replace("_", "").isalpha() and len(lines) > 1:
+        # Модель выдумала действие (attack, mine…): слово выбрасываем, действие — none.
+        first, say = "none", " ".join(lines[1:])
     else:
+        # Первая строка — уже фраза, или выдуманное действие и фраза в одной строке.
+        words = lines[0].split(maxsplit=1)
+        if len(words) == 2 and words[0].isascii() and words[0].isalpha():
+            lines[0] = words[1]
         first, say = "none", " ".join(lines)
     # Claude Code сам кладёт в контекст модели почту аккаунта: в общий чат её не пускаем.
     say = EMAIL.sub("[скрыто]", say)

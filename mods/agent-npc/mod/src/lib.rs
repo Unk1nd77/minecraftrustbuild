@@ -29,7 +29,11 @@ const LOST_STEPS: u32 = 20;
 const COME_NEAR: f64 = 2.5;
 const FOLLOW_STOP: f64 = 3.0;
 const FOLLOW_GO: f64 = 4.0;
-const FOLLOW_FAR: f64 = 24.0;
+const FOLLOW_FAR: f64 = 40.0;
+/// Радиус поиска пути (у железного голема по умолчанию 16 — дальше `move_to` пути не ищет).
+const PATH_RANGE: f64 = 48.0;
+/// Застрял: столько шагов подряд (по 0,5 с) голем почти не сдвинулся, хотя должен идти (3 с).
+const STUCK_STEPS: u32 = 6;
 /// Быстрые команды понимаем только в коротких сообщениях; длинные — модели.
 const QUICK_WORDS: usize = 5;
 /// Номер, с которого продолжаем, если `counter.json` есть, но не читается (скачок вверх безопасен).
@@ -54,6 +58,9 @@ struct Agent {
     halt: bool,
     /// Шагов в текущем `come`.
     come_steps: u32,
+    /// Шагов подряд, когда голем шёл, но не сдвинулся; где он был шаг назад.
+    stuck: u32,
+    prev_pos: Option<[f64; 3]>,
     /// Уже сказал «ты далеко» — не повторять.
     away: bool,
     /// Где и в каком мире голем был виден в последний раз.
@@ -74,6 +81,8 @@ impl Agent {
             mode: Mode::Idle,
             halt: false,
             come_steps: 0,
+            stuck: 0,
+            prev_pos: None,
             away: false,
             last_pos: None,
             last_level: None,
@@ -85,6 +94,8 @@ impl Agent {
         self.mode = mode;
         self.away = false;
         self.come_steps = 0;
+        self.stuck = 0;
+        self.prev_pos = None;
         if mode == Mode::Idle {
             self.halt = true;
         }
@@ -307,6 +318,9 @@ fn find(agent: &mut Agent, host: &mut dyn ServerHost) -> Option<EntityRef> {
             for g in mob.target_goals(&*host).unwrap_or_default() {
                 let _ = mob.remove_target_goal(host, g.id);
             }
+            if let Some(living) = host.living(entity) {
+                let _ = living.set_attribute_base(host, "minecraft:follow_range", PATH_RANGE);
+            }
             agent.stripped = Some(entity);
         }
     }
@@ -345,6 +359,26 @@ fn steer(
     let target = player.entity().position(&*host)?;
     let d = dist(me, target);
     let _ = mob.look_at(host, target);
+    // Без телепорта (решение владельца 25.11): застрял или хозяин далеко — сказать и ждать.
+    let walking = match agent.mode {
+        Mode::Come => d > COME_NEAR,
+        Mode::Follow => d > FOLLOW_GO,
+        Mode::Idle => false,
+    };
+    let moved = agent.prev_pos.map_or(f64::MAX, |p| dist(p, me));
+    agent.stuck = if walking && moved < 0.3 { agent.stuck + 1 } else { 0 };
+    agent.prev_pos = Some(me);
+    if walking && (d > FOLLOW_FAR || agent.stuck >= STUCK_STEPS) {
+        let _ = mob.stop(host);
+        agent.stuck = 0;
+        if !agent.away {
+            agent.away = true;
+            let why = if d > FOLLOW_FAR { "Ты слишком далеко" } else { "Застрял, не могу пройти" };
+            return Some(format!("<{}> {why} — подойди ближе.", agent.name));
+        }
+        return None;
+    }
+    agent.away = false;
     match agent.mode {
         Mode::Come => {
             agent.come_steps += 1;
@@ -358,17 +392,9 @@ fn steer(
             }
         }
         Mode::Follow => {
-            if d > FOLLOW_FAR {
-                let _ = mob.stop(host);
-                if !agent.away {
-                    agent.away = true;
-                    return Some(format!("<{}> Ты далеко, подожду здесь.", agent.name));
-                }
-            } else if d <= FOLLOW_STOP {
-                agent.away = false;
+            if d <= FOLLOW_STOP {
                 let _ = mob.stop(host);
             } else if d > FOLLOW_GO {
-                agent.away = false;
                 let _ = mob.move_to(host, target, 1.0);
             }
         }
