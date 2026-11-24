@@ -99,12 +99,13 @@
 
 ## Структура проекта
 
-Устройство — `route/design.md`. `helper/` — помощник (шаг 5; `run/`, `state.json` — вне git). `mod/` — исходник мода (Rust, `horizon-mod.toml`); `build.sh` — копирует `mod/` в `~/horizon-src/local-mods/agent_npc` и собирает. Вне репо: `~/horizon-src` — исходники форка @ f1bb66f (264 МБ) и собранный `cargo-horizon-mod`; Rust 1.99.1 в `~/.rustup`. Установка: `agent_npc.hmod` → `~/horizon-probe/horizon-mods/`, строка `mod.agent_npc:true` в `~/horizon-probe/horizon-mods.txt`, `horizon-server restart`. Остальное — на шаге 3.
+Устройство — `route/design.md`. `helper/` — помощник (шаг 5; `run/`, `state.json` — вне git). `mod/` — исходник мода (Rust, `horizon-mod.toml`); `build.sh` — копирует `mod/` в `~/horizon-src/local-mods/agent_npc` и собирает. Бот-игрок: `BOT_OWNER=Unk1nd77 ./target/release/craft-agent-viewer --mc 127.0.0.1:25565 --username Aleks --port 8090` из `~/seeker-craft`, затем `curl -X POST localhost:8090/api/connect`; мозг — `python3 mods/agent-npc/helper/bot_brain.py`. Вне репо: `~/horizon-src` — исходники форка @ f1bb66f (264 МБ) и собранный `cargo-horizon-mod`; Rust 1.99.1 в `~/.rustup`. Установка: `agent_npc.hmod` → `~/horizon-probe/horizon-mods/`, строка `mod.agent_npc:true` в `~/horizon-probe/horizon-mods.txt`, `horizon-server restart`. Остальное — на шаге 3.
 
 ## Журнал
 
 До 25.11 (шаги 1–6) — `route/archive/journal-to-step6.md`.
 
+- 25.11 — бот слушается чата: `helper/bot_brain.py` (фраза владельца «алекс, …» → модель выбирает по одному инструменту из 13 → `POST /api/bot_tool` → результат обратно модели; до 20 шагов, 10 мин, 300 ходов модели в сутки). SeekerCraft помечает отправителя (`[chat:Ник]`), прямые чат-команды бота — только от `BOT_OWNER`. Голем «Алекс» убит (`kill`), иначе отвечал на то же имя. Проверка в игре: «наруби 5 брёвен и сделай сундук» → 19 шагов, брёвна, доски, палки, топор — да; **сундук не крафтится** (`craft_3x3 chest` и `auto_craft chest` — «сетка пуста» при 8 берёзовых досках). Ревью безопасности `bot_brain.py` не делалось.
 - 25.11 — показ владельцу в игре (лес у 153 90 −73): бот срубил 3 бревна, скрафтил доски и верстак, поставил верстак. На ровном камне (157 90 −72) встал точно. В траве дважды встал на блок ниже, а бот при этом сообщил о неудаче: видимо, принимает траву за опору и ставит вместо неё (не проверено, что там была трава). Поправить в `place.rs` SeekerCraft, когда дойдём до строительства.
 - 25.11 — бот-игрок: SeekerCraft копает и ставит (сдвиг номеров `PlayerAction` в 26.3, правка в Azalea); временная диагностика из мода убрана. ≈1 заход. Заметка: у спавна (защита 16) бот застревает и ничего не может — держать его в лесу.
 - 25.11 — веха «Бот-игрок», шаг 1 (проба, ≈1 заход): фальшивый игрок невидим, но действует; видимое тело — манекен. Временная команда `/agent probe` (`mod/src/probe.rs`). Ждёт решения владельца.

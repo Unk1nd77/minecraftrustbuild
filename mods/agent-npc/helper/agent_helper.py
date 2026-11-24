@@ -67,8 +67,9 @@ def write_json_atomic(path, value):
 class Model:
     """Один постоянный процесс claude на агента: память диалога живёт внутри него."""
 
-    def __init__(self, name):
+    def __init__(self, name, system=None):
         self.name = name
+        self.system = system or SYSTEM.format(name=name)
         self.proc = None
         self.lines = queue.Queue()
         self.pending_result = False
@@ -80,7 +81,7 @@ class Model:
             "--model", "haiku",
             "--tools", "", "--no-session-persistence", "--input-format", "stream-json",
             "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-            "--system-prompt", SYSTEM.format(name=self.name),
+            "--system-prompt", self.system,
         ]
         self.proc = subprocess.Popen(
             cmd, cwd=RUN_DIR, env={**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"},

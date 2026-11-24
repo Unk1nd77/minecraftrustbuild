@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""«Мозг» бота-игрока Aleks (SeekerCraft): фраза владельца в чате → шаги инструментов бота.
+
+Бот слышит чат сам (`GET /api/chat` у SeekerCraft отдаёт «[chat:Ник] текст»). Мозг берёт
+только сообщения владельца, которые начинаются с имени бота, и ведёт задачу по шагу:
+модель выбирает один инструмент из списка → `POST /api/bot_tool` → результат обратно модели.
+Модель — тот же `claude -p` haiku без инструментов (класс Model из agent_helper.py): она
+ничего не исполняет сама, только называет инструмент из списка ниже.
+Решение — route/decisions/002-bot-player.md.
+
+Запуск (бот уже запущен и подключён, см. ROUTE.md):
+    python3 mods/agent-npc/helper/bot_brain.py
+Переменные: BOT_URL (по умолчанию http://127.0.0.1:8090), BOT_OWNER (Unk1nd77).
+"""
+import datetime
+import json
+import os
+import re
+import sys
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from agent_helper import EMAIL, Model, log, read_json, write_json_atomic  # noqa: E402
+
+URL = os.environ.get("BOT_URL", "http://127.0.0.1:8090").rstrip("/")
+OWNER = os.environ.get("BOT_OWNER", "Unk1nd77")
+NAMES = {"алекс", "алёкс", "aleks", "alex"}
+STOP_WORDS = {"стой", "стоп", "хватит", "отмена", "stop"}
+STATE = Path(__file__).resolve().parent / "bot_state.json"
+
+DAILY_LIMIT = 300      # ходов модели в сутки
+MAX_STEPS = 20         # инструментов на одну задачу
+TASK_SECONDS = 600     # потолок времени на задачу
+TOOL_SECONDS = 180     # потолок на один инструмент
+RESULT_MAX = 500
+SAY_MAX = 120
+
+# Только эти инструменты и только эти аргументы (остальное SeekerCraft — скрипты, атака,
+# торговля — модели не даём).
+TOOLS = {
+    "gather": {"item": str, "count": int},
+    "craft": {"item": str, "count": int},
+    "craft_3x3": {"item": str, "count": int},
+    "auto_craft": {"item": str, "count": int},
+    "place": {"item": str, "x": int, "y": int, "z": int},
+    "mine": {"x": int, "y": int, "z": int},
+    "goto": {"x": int, "y": int, "z": int},
+    "goto_player": {"target": str},
+    "follow": {"target": str},
+    "stop_follow": {},
+    "pickup": {},
+    "give": {"item": str, "count": int, "target": str},
+    "search_for_block": {"block": str, "radius": int},
+}
+
+SYSTEM = f"""Ты — Алекс, бот-игрок в Minecraft (ник Aleks). Тобой командует только хозяин, игрок {OWNER}.
+Ты выполняешь его задачу по одному шагу. Каждый твой ответ — ровно одна строка JSON без разметки:
+  {{"say": "коротко, что делаю", "tool": "имя", "args": {{...}}}}  — сделать один шаг;
+  {{"say": "итог для хозяина", "done": true}}                      — задача выполнена или невозможна;
+  {{"say": "ответ", "done": true}}                                 — если это просто вопрос или разговор.
+Инструменты (других нет, не выдумывай):
+- gather {{item, count}} — дойти до ближайшего блока и добыть (oak_log, stone, ...), предмет попадает в инвентарь
+- craft {{item, count}} — крафт 2x2 в инвентаре (oak_planks, stick, crafting_table)
+- craft_3x3 {{item, count}} — крафт на верстаке (chest, furnace, wooden_pickaxe, ...); верстак ставит сам при нужде
+- auto_craft {{item, count}} — сам добудет дерево и скрафтит oak_planks/stick/crafting_table/chest
+- place {{item, x, y, z}} — поставить предмет из инвентаря в пустую клетку (x,y,z)
+- mine {{x, y, z}} — сломать блок; выпавший предмет потом подобрать pickup
+- pickup {{}} — подобрать предметы рядом
+- goto {{x, y, z}}, goto_player {{target}}, follow {{target}}, stop_follow {{}}
+- give {{item, count, target}} — отдать игроку (count 0 = всё)
+- search_for_block {{block, radius}} — найти блоки рядом (вернёт координаты)
+Перед первым шагом и после каждого шага тебе пришлют состояние (позиция, инвентарь, что рядом,
+известные постройки с координатами) и результат шага. Шаг не удался — попробуй иначе или заверши
+с done и честно скажи почему. "say" — по-русски, до 15 слов, без смайликов. Не больше {MAX_STEPS} шагов."""
+
+
+def http(method, path, body=None, timeout=10):
+    data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
+    req = urllib.request.Request(URL + path, data=data, method=method,
+                                 headers={"content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
+
+
+def http_safe(method, path, body=None, timeout=15):
+    try:
+        return http(method, path, body, timeout=timeout)
+    except (OSError, ValueError):
+        return {}
+
+
+def clean(text, limit):
+    text = EMAIL.sub("[скрыто]", str(text))
+    text = "".join(c for c in text if c not in "§<>" and c.isprintable()).strip()
+    return text.lstrip("/").strip()[:limit]
+
+
+def say(text):
+    """Фраза в общий чат от имени бота. Никогда не начинается с «/» (не команда)."""
+    text = clean(text, SAY_MAX)
+    if text:
+        http_safe("POST", "/api/bot_tool", {"name": "chat", "args": {"content": text}})
+
+
+def scene():
+    st = http_safe("GET", "/api/game-state")
+    return clean(st.get("scene_desc", ""), 1500) if isinstance(st, dict) else ""
+
+
+def addressed(msg):
+    """Текст задачи, если сообщение — от владельца и начинается с имени бота."""
+    m = re.match(r"^\[chat:([^\]]+)\] (.*)$", msg, re.S)
+    if not m or m.group(1) != OWNER:
+        return None
+    words = m.group(2).strip().split(maxsplit=1)
+    if not words or words[0].lower().strip(",.!:;") not in NAMES:
+        return None
+    return words[1].strip() if len(words) > 1 else ""
+
+
+def parse_step(answer):
+    """(say, tool, args, done) из ответа модели; tool=None и done=False — ответ негодный."""
+    m = re.search(r"\{.*\}", answer or "", re.S)
+    if not m:
+        return "", None, {}, False
+    try:
+        d = json.loads(m.group(0))
+    except ValueError:
+        return "", None, {}, False
+    if not isinstance(d, dict):
+        return "", None, {}, False
+    text = clean(d.get("say", ""), SAY_MAX)
+    if d.get("done") is True:
+        return text, None, {}, True
+    tool = d.get("tool")
+    if tool not in TOOLS:
+        return text, None, {}, False
+    raw = d.get("args") if isinstance(d.get("args"), dict) else {}
+    args = {}
+    for key, kind in TOOLS[tool].items():
+        v = raw.get(key)
+        if kind is int and isinstance(v, (int, float)) and not isinstance(v, bool):
+            args[key] = max(-30_000_000, min(30_000_000, int(v)))
+        elif kind is str and isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9_:]{1,40}", v):
+            args[key] = v
+    return text, tool, args, False
+
+
+class Brain:
+    def __init__(self):
+        self.model = Model("Алекс-бот", system=SYSTEM)
+        self.tasks = []
+        self.lock = threading.Lock()
+        self.cancel = threading.Event()
+        st = read_json(STATE, {})
+        self.state = st if isinstance(st, dict) else {}
+
+    def budget(self):
+        today = datetime.date.today().isoformat()
+        if self.state.get("day") != today or not isinstance(self.state.get("count"), int):
+            self.state = {"day": today, "count": 0}
+        if self.state["count"] >= DAILY_LIMIT:
+            return False
+        self.state["count"] += 1
+        write_json_atomic(STATE, self.state)
+        return True
+
+    def listen(self):
+        """Поток: читает чат бота. «Алекс, стой» отменяет задачу, остальное — в очередь (до 3)."""
+        while True:
+            msgs = http_safe("GET", "/api/chat").get("messages", [])
+            for msg in msgs if isinstance(msgs, list) else []:
+                task = addressed(str(msg))
+                if task is None:
+                    continue
+                if task.lower().strip(" .!,") in STOP_WORDS:
+                    self.cancel.set()
+                    with self.lock:
+                        self.tasks.clear()
+                    log("владелец: стой")
+                    continue
+                with self.lock:
+                    if len(self.tasks) < 3:
+                        self.tasks.append(clean(task, 300))
+            time.sleep(0.5)
+
+    def run_task(self, task):
+        log(f"задача: «{task}»")
+        self.cancel.clear()
+        if not task:
+            say("Слушаю.")
+            return
+        started = time.time()
+        prompt = f"Новая задача от хозяина: {task}\nСостояние:\n{scene()}"
+        for step in range(MAX_STEPS + 3):  # +3 на непонятые ответы
+            if self.cancel.is_set():
+                http_safe("POST", "/api/bot_tool", {"name": "stop_follow", "args": {}})
+                say("Остановился.")
+                return
+            if time.time() - started > TASK_SECONDS:
+                say("Долго не выходит, остановился.")
+                return
+            if not self.budget():
+                say("Я устал, продолжим завтра.")
+                return
+            answer = self.model.ask(prompt)
+            if answer is None:
+                say("Не могу подумать (помощник не отвечает), задачу бросил.")
+                return
+            text, tool, args, done = parse_step(answer)
+            if done:
+                say(text or "Готово.")
+                log(f"готово: {text}")
+                return
+            if tool is None:
+                prompt = ("Ответ не понят. Ответь одной строкой JSON по правилам: "
+                          '{"say":..., "tool":..., "args":{...}} или {"say":..., "done":true}.')
+                continue
+            if text:
+                say(text)
+            log(f"шаг {step + 1}: {tool} {args}")
+            try:
+                r = http("POST", "/api/bot_tool", {"name": tool, "args": args}, timeout=TOOL_SECONDS)
+                ok, detail = bool(r.get("ok")), r.get("message") or r.get("error") or ""
+            except (OSError, ValueError) as e:
+                ok, detail = False, f"бот не ответил: {e}"
+            detail = clean(detail, RESULT_MAX)
+            log(f"  → {'ок' if ok else 'не вышло'}: {detail[:150]}")
+            prompt = (f"Результат шага {tool}: {'успех' if ok else 'НЕ ВЫШЛО'}. {detail}\n"
+                      f"Состояние:\n{scene()}\nСледующий шаг или done.")
+        say("Слишком много шагов, остановился. Скажи, что дальше.")
+
+    def main(self):
+        log(f"мозг бота запущен; бот: {URL}; хозяин: {OWNER}")
+        threading.Thread(target=self.listen, daemon=True).start()
+        while True:
+            with self.lock:
+                task = self.tasks.pop(0) if self.tasks else None
+            if task is None:
+                time.sleep(0.3)
+                continue
+            try:
+                self.run_task(task)
+            except Exception as e:  # одна сломанная задача не роняет мозг
+                log(f"сбой задачи: {e!r}")
+                say("Что-то пошло не так, задачу бросил.")
+
+
+if __name__ == "__main__":
+    try:
+        Brain().main()
+    except KeyboardInterrupt:
+        sys.exit(0)

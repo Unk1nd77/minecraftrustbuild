@@ -37,3 +37,4 @@ __pycache__/
 # Помощник agent_npc: рабочая папка и состояние
 mods/agent-npc/helper/run/
 mods/agent-npc/helper/state.json
+mods/agent-npc/helper/bot_state.json
