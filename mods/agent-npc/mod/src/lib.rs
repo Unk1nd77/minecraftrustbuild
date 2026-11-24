@@ -125,6 +125,8 @@ struct State {
     bot: Option<PlayerRef>,
     /// Команда пробы ждёт тика: в ходе игрока сервер не создаёт фальшивых игроков.
     probe_cmd: Option<(bool, PlayerRef)>,
+    /// Диагностика (временно): строки в чат на следующем тике.
+    diag: Vec<String>,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -673,6 +675,23 @@ impl Hooks for Mod {
         Flow::Continue
     }
 
+    // Временная диагностика бота-клиента (проба SeekerCraft): доходят ли клики по блокам.
+    fn left_click_block(&self, host: &mut dyn ServerHost, _ev: &mut mod_api::LeftClickBlockEvent) -> Flow {
+        say_all(host, "probe: left_click_block".to_string());
+        Flow::Continue
+    }
+
+    fn player_break_speed(&self, _host: mod_api::HostSide<'_>, ev: &mut mod_api::PlayerBreakSpeedEvent) -> Flow {
+        let line = format!("probe: break_speed pos={:?} orig={} new={}", ev.pos, ev.original_speed, ev.new_speed);
+        with_state(|st| st.diag.push(line));
+        Flow::Continue
+    }
+
+    fn block_break_progress_update(&self, _host: &mut dyn ServerHost, ev: &mut mod_api::BlockBreakProgressUpdateEvent<'_>) {
+        let line = format!("probe: progress {} pos={:?} {}", ev.name, ev.pos, ev.progress);
+        with_state(|st| st.diag.push(line));
+    }
+
     fn server_tick(&self, host: &mut dyn ServerHost, event: &mut ServerTickEvent<'_>) {
         if !matches!(event.phase, ServerTickPhase::ServerTickEnd { .. }) {
             return;
@@ -680,6 +699,7 @@ impl Hooks for Mod {
         let lines = with_state(|state| {
             state.ticks += 1;
             let mut probe_line = Vec::new();
+            probe_line.extend(state.diag.drain(..).take(20));
             if let Some((on, player)) = state.probe_cmd.take() {
                 if on {
                     let (pr, msg) = probe::start(host, player);
