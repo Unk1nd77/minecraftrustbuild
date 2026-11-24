@@ -47,6 +47,16 @@
      "report": "route/review-step4-5-2.md"
     }
    ]
+  },
+  "6": {
+   "ревью": [
+    {
+     "result": "pass",
+     "by": "provodnik:security-reviewer",
+     "date": "2026-11-25T00:47",
+     "report": "route/review-step6.md"
+    }
+   ]
   }
  }
 }

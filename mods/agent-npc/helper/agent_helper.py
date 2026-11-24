@@ -11,6 +11,7 @@ import datetime
 import json
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -22,7 +23,10 @@ DATA = Path(os.environ.get("AGENT_NPC_DATA", Path.home() / "horizon-probe/surviv
 OUTBOX = DATA / "outbox.json"
 INBOX = DATA / "inbox.json"
 STATE = HERE / "state.json"
-RUN_DIR = HERE / "run"  # пустая папка: чтобы claude не подхватил чужие CLAUDE.md
+# Пустая папка вне репозитория: claude ищет CLAUDE.md и .claude/ вверх по родительским папкам.
+RUN_DIR = Path.home() / ".cache/agent_npc/run"
+MAX_FILE = 1_000_000
+EMAIL = re.compile(r"\S+@\S+")
 
 DAILY_LIMIT = 300
 TIMEOUT = 20.0
@@ -46,6 +50,8 @@ def log(msg):
 
 def read_json(path, default):
     try:
+        if path.stat().st_size > MAX_FILE:
+            return default
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return default
@@ -70,13 +76,15 @@ class Model:
     def start(self):
         RUN_DIR.mkdir(exist_ok=True)
         cmd = [
-            "claude", "-p", "--setting-sources", "", "--strict-mcp-config", "--model", "haiku",
+            "claude", "-p", "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands",
+            "--model", "haiku",
             "--tools", "", "--no-session-persistence", "--input-format", "stream-json",
             "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--system-prompt", SYSTEM.format(name=self.name),
         ]
         self.proc = subprocess.Popen(
-            cmd, cwd=RUN_DIR, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            cmd, cwd=RUN_DIR, env={**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"},
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, text=True, bufsize=1,
         )
         self.lines = queue.Queue()
@@ -181,7 +189,9 @@ def parse_reply(text):
         say = " ".join(lines[1:])
     else:
         first, say = "none", " ".join(lines)
-    say = "".join(c for c in say if c != "§" and c.isprintable())[:SAY_MAX].strip()
+    # Claude Code сам кладёт в контекст модели почту аккаунта: в общий чат её не пускаем.
+    say = EMAIL.sub("[скрыто]", say)
+    say = "".join(c for c in say if c not in "§<>" and c.isprintable())[:SAY_MAX].strip()
     return first, say
 
 
@@ -201,9 +211,13 @@ def main():
         requests = read_json(OUTBOX, [])
         if not isinstance(requests, list):
             requests = []
+        requests = [r for r in requests if isinstance(r, dict) and type(r.get("id")) is int
+                    and 0 < r["id"] < 2**53]
+        if requests and max(r["id"] for r in requests) < state["last_id"]:
+            log("номера в outbox меньше прежних — мир сброшен? начинаю счёт заново")
+            state["last_id"] = min(r["id"] for r in requests) - 1
         fresh = sorted(
-            (r for r in requests if isinstance(r, dict) and isinstance(r.get("id"), int)
-             and r["id"] > state["last_id"]),
+            (r for r in requests if r["id"] > state["last_id"]),
             key=lambda r: r["id"],
         )
         for req in fresh:

@@ -15,6 +15,7 @@ const DEFAULT_OWNER: &str = "1063e1ff-05ed-4f18-9bdf-e440c96ace88";
 const MOB: &str = "minecraft:iron_golem";
 const TAG: &str = "agent_npc:agent";
 const NAME_MAX: usize = 16;
+const MAX_AGENTS: usize = 5;
 const SAY_MAX: usize = 200;
 const TEXT_MAX: usize = 300;
 /// Раз в сколько тиков ходим и читаем ответы (10 тиков = 0,5 с).
@@ -155,10 +156,15 @@ fn words(s: &str) -> Vec<String> {
         .collect()
 }
 
-/// Безопасная строка для чата: без `§`, переносов и управляющих знаков, не длиннее `max`.
+/// Невидимые форматирующие знаки (нулевой ширины, смена направления письма).
+fn invisible(c: char) -> bool {
+    matches!(c as u32, 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x2069 | 0xFEFF)
+}
+
+/// Безопасная строка для чата: без `§`, переносов, управляющих и невидимых знаков, не длиннее `max`.
 fn clean(s: &str, max: usize) -> String {
     s.chars()
-        .filter(|c| *c != '§' && !c.is_control())
+        .filter(|c| *c != '§' && !c.is_control() && !invisible(*c))
         .take(max)
         .collect::<String>()
         .trim()
@@ -386,7 +392,10 @@ fn apply_inbox(state: &mut State, host: &mut dyn ServerHost) -> Vec<String> {
         let key = state.pending.remove(pos).key;
         changed = true;
         let action = r.get("action").and_then(Value::as_str).unwrap_or("none");
-        let say = clean(r.get("say").and_then(Value::as_str).unwrap_or(""), SAY_MAX);
+        // `<` `>` — чтобы фраза не выглядела репликой другого игрока; слова с `@` — почта.
+        let raw = r.get("say").and_then(Value::as_str).unwrap_or("");
+        let raw: String = raw.split(' ').filter(|w| !w.contains('@')).collect::<Vec<_>>().join(" ");
+        let say = clean(&raw.replace(['<', '>'], ""), SAY_MAX);
         let Some(agent) = state.agents.iter_mut().find(|a| a.key == key) else { continue };
         match action {
             "come" => agent.set_mode(Mode::Come),
@@ -514,6 +523,9 @@ impl Hooks for Mod {
             }
             if !valid_name(&name) {
                 return format!("agent: имя — 1–{NAME_MAX} букв или цифр, без пробелов.");
+            }
+            if state.agents.len() >= MAX_AGENTS {
+                return format!("agent: не больше {MAX_AGENTS} агентов.");
             }
             if state.agents.iter().any(|a| a.key == key) {
                 return format!("agent: «{name}» уже есть.");
