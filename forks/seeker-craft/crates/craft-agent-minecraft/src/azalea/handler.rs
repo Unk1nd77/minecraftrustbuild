@@ -240,13 +240,24 @@ impl AzaleaBot {
                 //   autocraft <物品> [数量]   高层自动合成（木链，如 autocraft chest 1）
                 //   enchant <物品> [等级]     附魔（需已开附魔台且背包有 item 与青金石，如 enchant iron_sword 2）
                 //   goto <x> <y> <z> / mine <x> <y> <z> / minebelow / attack
-                if let Some(cmd) = parse_chat_command(&content) {
+                // agent_npc: кто написал. Прямые команды чатом — только от владельца
+                // (BOT_OWNER; не задан — ни от кого), иначе любой игрок (и сам бот) управлял бы ботом.
+                let sender = packet.sender();
+                let from_owner = std::env::var("BOT_OWNER")
+                    .ok()
+                    .is_some_and(|o| sender.as_deref() == Some(o.as_str()));
+                if from_owner && let Some(cmd) = parse_chat_command(&content) {
                     let mut q = cmd_queue.lock().unwrap();
                     q.push(QueuedCommand {
                         cmd,
                         result_tx: None,
                     });
                 }
+                // Метка отправителя для внешнего «мозга» (/api/chat): «[chat:Ник] текст».
+                let content = match sender {
+                    Some(s) => format!("[chat:{s}] {content}"),
+                    None => content,
+                };
                 let _ = evt_tx.send(BotEvent::Chat { content });
             }
             Event::Disconnect(reason) => {
@@ -4036,7 +4047,7 @@ goto ({},{},{}) 失败——bot 头上有方块（可能在地下）。
                                     .menu()
                                     .ok()
                                     .flatten()
-                                    .map(|m| matches!(m, azalea::inventory::Menu::Player(_)))
+                                    .map(|m| matches!(*m, azalea_inventory::Menu::Player(_)))
                                     .unwrap_or(false);
                                 let mut agg: std::collections::HashMap<String, u32> =
                                     std::collections::HashMap::new();
