@@ -10,6 +10,8 @@ use mod_api::{
 };
 use std::sync::Mutex;
 
+mod probe;
+
 /// Владелец по умолчанию (Unk1nd77, из usercache.json сервера); меняется в `config.json`.
 const DEFAULT_OWNER: &str = "1063e1ff-05ed-4f18-9bdf-e440c96ace88";
 const MOB: &str = "minecraft:iron_golem";
@@ -118,6 +120,11 @@ struct State {
     /// Тексты ждущих запросов: outbox переписывается целиком.
     outbox: Vec<(u64, String, String)>,
     ticks: u64,
+    /// Проба бота-игрока (временно).
+    probe: Option<probe::Probe>,
+    bot: Option<PlayerRef>,
+    /// Команда пробы ждёт тика: в ходе игрока сервер не создаёт фальшивых игроков.
+    probe_cmd: Option<(bool, PlayerRef)>,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -510,12 +517,42 @@ impl Hooks for Mod {
         ev.commands.extend([
             Command::new("agent summon <name:text>"),
             Command::new("agent remove <name:text>"),
+            Command::new("agent probe"),
+            Command::new("agent unprobe"),
         ]);
     }
 
     fn run_mod_command(&self, host: &mut dyn ServerHost, ev: &mut RunModCommandEvent<'_>) -> Flow {
         let summon = ev.command.literals.iter().any(|w| w == "summon");
         let remove = ev.command.literals.iter().any(|w| w == "remove");
+        let probe_on = ev.command.literals.iter().any(|w| w == "probe");
+        let probe_off = ev.command.literals.iter().any(|w| w == "unprobe");
+        if probe_on || probe_off {
+            // Проба — от владельца или из консоли сервера (тогда бот появляется у владельца).
+            let from_player = match ev.source {
+                CommandSource::Player { player, .. } => Some(*player),
+                CommandSource::Console { .. } => None,
+                _ => return Flow::Cancel,
+            };
+            let reply = with_state(|state| {
+                if !state.loaded {
+                    load(state, host);
+                }
+                let player = match from_player {
+                    Some(p) if state.owner != 0 && p.uuid() == state.owner => p,
+                    Some(_) => return "agent: только владелец.".to_string(),
+                    None => match host.player(state.owner) {
+                        Some(p) => p,
+                        None => return "probe: владельца нет в игре".to_string(),
+                    },
+                };
+                state.probe_cmd = Some((probe_on, player));
+                "probe: принято, выполняю в следующем тике".to_string()
+            })
+            .unwrap_or_default();
+            say_all(host, reply);
+            return Flow::Cancel;
+        }
         if !summon && !remove {
             return Flow::Continue;
         }
@@ -642,13 +679,39 @@ impl Hooks for Mod {
         }
         let lines = with_state(|state| {
             state.ticks += 1;
+            let mut probe_line = Vec::new();
+            if let Some((on, player)) = state.probe_cmd.take() {
+                if on {
+                    let (pr, msg) = probe::start(host, player);
+                    if let Some(pr) = &pr {
+                        state.bot = Some(pr.bot());
+                    }
+                    state.probe = pr;
+                    probe_line.push(msg);
+                } else {
+                    state.probe = None;
+                    probe_line.push(match state.bot.take() {
+                        Some(b) => format!("probe: бот убран={}", probe::stop(host, b)),
+                        None => "probe: бота нет".to_string(),
+                    });
+                }
+            }
+            if let Some(pr) = state.probe.as_mut() {
+                let (line, done) = probe::tick(pr, host);
+                probe_line.extend(line);
+                if done {
+                    state.probe = None;
+                }
+            }
             if state.ticks % STEP != 0 {
-                return Vec::new();
+                return probe_line;
             }
             if !state.loaded {
                 load(state, host);
             }
-            tick(state, host)
+            let mut lines = tick(state, host);
+            lines.extend(probe_line);
+            lines
         })
         .unwrap_or_default();
         for line in lines {
