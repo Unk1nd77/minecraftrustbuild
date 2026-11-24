@@ -22,13 +22,13 @@
 
 | Факт | Источник | Дата |
 |---|---|---|
-| **Horizon** (★11,9 тыс., LGPL-3.0): Minecraft 26.3 на Rust — игра + выделенный сервер; ванильная механика (0 открытых расхождений по их аудиту); моды на Rust; лаунчер для macOS arm64 | [README](https://github.com/horizon-rust/horizon), [status](https://github.com/horizon-rust/horizon/blob/main/docs/status.md) | 24.11 |
-| Сервер Horizon: сборки для Linux x86-64 и macOS (Linux ARM — только из исходников); online-mode по умолчанию; whitelist по умолчанию вкл.; встроенные бэкапы по расписанию; Docker-образа нет — собирать самим, файлы игры монтировать | [hosting](https://github.com/horizon-rust/horizon/blob/main/docs/hosting.md) | 24.11 |
-| Файлы игры для сервера готовятся из своей копии Minecraft 26.3 (лаунчер Horizon или `horizon-prepare`: игра 26.3 + Java 25 + `server.jar`), папка `26.3` копируется на сервер | hosting, §2 | 24.11 |
+| **Horizon** (★11,9 тыс., LGPL-3.0): Minecraft 26.3 на Rust — игра + сервер; ванильная механика; моды на Rust | [README](https://github.com/horizon-rust/horizon), [status](https://github.com/horizon-rust/horizon/blob/main/docs/status.md) | 24.11 |
+| Сервер Horizon: сборки Linux x86-64 и macOS; online-mode; встроенные бэкапы; Docker-образа нет | [hosting](https://github.com/horizon-rust/horizon/blob/main/docs/hosting.md) | 24.11 |
 | Память: ~300 МБ простой, ~1,2 ГБ на 20 игроков (`low_memory` — 0,98) | hosting §10 | 24.11 |
 | Northflank Sandbox: без карты, 2 сервиса + 2 задания, до $20/мес, не засыпает, диски входят; наружу только HTTP; «не для продакшена» | [pricing](https://northflank.com/pricing), [ports](https://northflank.com/docs/v1/application/network/configure-ports) | 24.11 |
-| playit.gg: без карты, Minecraft Java бесплатно; агент в Docker; туннель `wap-timed.tun.ply.gg` уже создан (узел Румыния) | [playit.gg](https://playit.gg/), шаг 1 | 24.11 |
+| playit.gg: без карты, Minecraft Java бесплатно; туннель `wap-timed.tun.ply.gg` | [playit.gg](https://playit.gg/), шаг 1 | 24.11 |
 | Файлы игры готовятся и без лаунчеров: `horizon-prepare` с файлами с серверов Mojang (нужен закреплённый `26.3.json` sha1 11f1aefe…) | шаг 1 | 24.11 |
+| **24.11, ~21:40 МСК: репозиторий horizon-rust/horizon и его релизы недоступны (404)**, GitHub работает; в списке организации ещё виден; есть форки кода, бинарных сборок вне GitHub нет. Причина неизвестна | GitHub API, githubstatus.com | 24.11 |
 | **Не проверено:** пускает ли сервер Horizon обычную игру через playit; уложится ли в $20 | шаги 1, 3 | — |
 
 ## Шаги
@@ -53,7 +53,7 @@
 
 | Риск | Чем грозит | Закрыт |
 |---|---|---|
-| Horizon молод (с 03.10.2026), ночные сборки | сбой, порча мира | шаг 1, шаг 5 (бэкапы) |
+| Horizon молод; **репозиторий пропал 24.11** | нет сборок для Linux | решение пользователя (см. журнал) |
 | Сервер ~1 ГБ, лимит Northflank $20 | не влезем бесплатно | шаг 3 (замер), `low_memory`; иначе «Отложено» |
 | Файлы игры Mojang на сервере | нарушение EULA при раздаче | шаг 4: только в закрытом томе, не в образе |
 | Открытый сервер без whitelist | вредители | шаг 2 (операторы, `tempban`), шаг 5 (откат) |
@@ -102,3 +102,4 @@
 
 - 24.11 — v3 (Pumpkin) → v4 (Horizon) по слову пользователя.
 - 24.11 — шаг 1: horizon-server nightly-2026-11-22 (подпись ок) в `~/horizon-probe`; файлы 26.3 с серверов Mojang, `--check` ок; туннель → 192.168.65.254:25565; статус из интернета: 26.3, 0/20. Ждём вход игрока.
+- 24.11 — пользователь вошёл в Horizon (аккаунт с лицензией найден); при подготовке шага 2 репозиторий Horizon стал недоступен — остановка, развилка.
