@@ -15,6 +15,38 @@
      "report": "route/review-step3-2.md"
     }
    ]
+  },
+  "4": {
+   "ревью": [
+    {
+     "result": "return",
+     "by": "provodnik:code-reviewer",
+     "date": "2026-11-25T00:41",
+     "report": "route/review-step4-5-1.md"
+    },
+    {
+     "result": "pass",
+     "by": "provodnik:code-reviewer",
+     "date": "2026-11-25T00:44",
+     "report": "route/review-step4-5-2.md"
+    }
+   ]
+  },
+  "5": {
+   "ревью": [
+    {
+     "result": "return",
+     "by": "provodnik:code-reviewer",
+     "date": "2026-11-25T00:41",
+     "report": "route/review-step4-5-1.md"
+    },
+    {
+     "result": "pass",
+     "by": "provodnik:code-reviewer",
+     "date": "2026-11-25T00:44",
+     "report": "route/review-step4-5-2.md"
+    }
+   ]
   }
  }
 }
