@@ -14,13 +14,13 @@
 |------|----------|------|
 | Pumpkin — сервер на Rust, лицензия GPL-3.0, статус «pre-release, ещё не готов к официальному выпуску» | [github.com/Pumpkin-MC/Pumpkin](https://github.com/Pumpkin-MC/Pumpkin), [docs.pumpkinmc.org](https://docs.pumpkinmc.org/) | 10.11.2026 |
 | Есть готовый Docker-образ `ghcr.io/pumpkin-mc/pumpkin:master` для amd64 и arm64 (значит, запустится и на маке M2, и на обычном VPS); документация называет Docker «экспериментальным» | docs.pumpkinmc.org, `docker manifest inspect` | 10.11.2026 |
-| На маке: Docker установлен (демон выключен), Rust не установлен, Apple M2, 8 ГБ RAM | проверено командами | 10.11.2026 |
 | 24.11: все три сборки в Modrinth — моды Fabric: Cobblemon (1.21.1, 86 модов), Attack on Titan (1.21.1, 48), Agent Stories (1.21.11, 53, уже с e4mc). Pumpkin их не запустит: только ванила последней версии | база и папки Modrinth App на маке | 24.11.2026 |
 | Pumpkin 0.2.2 — под игру 26.3. Система плагинов готова (задача закрыта 12.08.2026): плагины — WASM-компоненты, пишутся на Rust через `pumpkin-plugin-api`. Мобы, животные, жители — в работе | [README](https://github.com/Pumpkin-MC/Pumpkin), [issue #1407](https://github.com/Pumpkin-MC/Pumpkin/issues/1407) | 24.11.2026 |
 | Моды «только у игрока» (графика, интерфейс) работают с любым сервером, в том числе Pumpkin | метки client/server на Modrinth | 24.11.2026 |
 | Oracle Always Free (только в домашнем регионе): 2 машины E2.1.Micro (1 ГБ, 1/8 ядра, 50 Мбит/с) **или** Ampere A1 на 2 ядра и 12 ГБ всего; 200 ГБ диска; 10 ТБ трафика в месяц. Возможна ошибка «out of host capacity» — свободных машин временно нет | [docs.oracle.com](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | 24.11.2026 |
 | Бесплатное, кроме Oracle (24.11): Azure — 12 мес. по 750 ч B1s / B2pts v2 / B2ats v2, карта; AWS — до $200 кредитов, аккаунт закрывается через 6 мес.; Google e2-micro — 1 ГБ трафика/мес; Railway Free — 0,5 ГБ, $1/мес, засыпает; Koyeb Free — 0,25 ядра, 1 ГБ, засыпает; Northflank Sandbox — без сна, но TCP наружу только через отдельный балансировщик; Fly.io — бесплатные планы закрыты в 10.2024 | страницы цен: azure.microsoft.com, aws.amazon.com/free, docs.cloud.google.com, railway.com/pricing, koyeb.com/pricing, northflank.com/docs, fly.io/docs | 24.11.2026 |
 | RespawnHost продаёт готовый Pumpkin: от €0,99/мес (предоплата) или поминутно (~€0,60/мес при 3 ч/день); для 5–10 игроков советуют 1 ГБ | [respawnhost.com](https://respawnhost.com/en/wiki/games/pumpkin-minecraft/) | 24.11.2026 |
+| AWS, Франкфурт: Fargate не бесплатен — минимум 0,25 ядра ARM + 0,5 ГБ ≈ $8,3/мес + публичный IPv4 $3,65/мес (≈$12), диск задачи временный, мир нужно держать на EFS. Lightsail: $5/мес — 0,5 ГБ, 2 ядра, 20 ГБ, 1 ТБ трафика, IPv4 включён; $7 — 1 ГБ. Бесплатное в AWS зависит от даты и тарифа аккаунта — проверим после `aws login` | [Fargate](https://aws.amazon.com/fargate/pricing/), прайс-API AWS, [Lightsail](https://aws.amazon.com/lightsail/pricing/), [FAQ](https://aws.amazon.com/free/free-tier-faqs/) | 24.11.2026 |
 | Oracle забирает простаивающую бесплатную машину, если за 7 дней одновременно: процессор (95-й перцентиль) < 20%, сеть < 20%, память < 20% (последнее — только A1). Аккаунт без входа 30 дней могут закрыть | docs.oracle.com, [FAQ](https://www.oracle.com/cloud/free/faq/) | 24.11.2026 |
 | Oracle при регистрации требует кредитную (или дебетовую как кредитную) карту, не принимает виртуальные и предоплаченные; делает временную блокировку без списания. Платный режим списывает только сверх бесплатных лимитов | [FAQ Oracle](https://www.oracle.com/cloud/free/faq/) | 24.11.2026 |
 | Другие серверы на Rust: FerrumC — игра 1.21.8; Valence — конструктор на ранней стадии; Feather — 1.16.5, заброшен с 2024. Pumpkin — 13 тыс. звёзд, живой, один под 26.3 | GitHub API и README проектов | 24.11.2026 |
@@ -42,7 +42,7 @@
 
 ## Шаги
 
-Маршрут v2 (Pumpkin) — в `route/archive/steps-v2.md`. Новый маршрут (Fabric на VPS) — после выбора версии игры.
+Маршрут v2 (Pumpkin) — в `route/archive/steps-v2.md`. Новый маршрут — после выбора хостинга.
 
 ## Задания агентам
 
@@ -66,11 +66,9 @@
 
 ## Журнал
 
-| Дата | Что сделано | Коммит | Изменения маршрута |
-|------|-------------|--------|--------------------|
-| 10.11.2026 | Первый маршрут | a6ac623 | — |
-| 10.11.2026 | Маршрут пересобран по Проводнику v2: факты с источниками, колонка «Кто», проба основы первым шагом, убрана сборка Rust на маке, добавлен `.gitignore` | см. git log | шаги 1–2 переставлены, «Сборка на маке» заменена пробой на готовом образе |
-| 24.11.2026 | Пересмотр: просмотрены сборки в Modrinth и цены хостинга. Pumpkin не подходит для модов — ждём решения | см. git log | маршрут под вопросом |
+Записи до 24.11 — в `route/archive/journal-v2.md`.
+
+- 24.11.2026 — пересмотр: Modrinth, хостинги, Rust/Pumpkin, AWS; коммиты 1b52f4a…
 
 ## Разборы
 
