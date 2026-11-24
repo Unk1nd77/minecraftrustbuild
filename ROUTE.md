@@ -13,17 +13,17 @@
 | Факт | Источник | Дата |
 |------|----------|------|
 | Pumpkin — сервер на Rust, лицензия GPL-3.0, статус «pre-release, ещё не готов к официальному выпуску» | [github.com/Pumpkin-MC/Pumpkin](https://github.com/Pumpkin-MC/Pumpkin), [docs.pumpkinmc.org](https://docs.pumpkinmc.org/) | 10.11.2026 |
-| Поддерживает только последнюю версию Java Edition; бенчмарки в документации на MC 26.3 | там же | 10.11.2026 |
-| Готово: шифрование, сохранение мира и чанков, инвентарь, чат, права. В работе: мобы, животные, жители, достижения. Генерация, редстоун, жидкости, бой — статус не указан | README репозитория | 10.11.2026 |
 | Есть готовый Docker-образ `ghcr.io/pumpkin-mc/pumpkin:master` для amd64 и arm64 (значит, запустится и на маке M2, и на обычном VPS); документация называет Docker «экспериментальным» | docs.pumpkinmc.org, `docker manifest inspect` | 10.11.2026 |
 | Официальный `docker-compose.yml`: порт 25565, данные в `./data:/pumpkin`, процесс от UID 2613, `read_only`, `cap_drop: ALL`, `restart: unless-stopped` | [docker-compose.yml](https://github.com/Pumpkin-MC/Pumpkin/blob/master/docker-compose.yml) | 10.11.2026 |
 | Настройки — в `pumpkin.toml`; есть RCON и whitelist. Точные имена ключей (online-mode, лимит игроков и т. п.) — не проверено, смотрим в файле на шаге 1 | docs.pumpkinmc.org | 10.11.2026 |
 | На маке: Docker установлен (демон выключен), Rust не установлен, Apple M2, 8 ГБ RAM | проверено командами | 10.11.2026 |
 | 24.11: все три сборки в Modrinth — моды Fabric: Cobblemon (1.21.1, 86 модов), Attack on Titan (1.21.1, 48), Agent Stories (1.21.11, 53, уже с e4mc). Pumpkin их не запустит: только ванила последней версии | база и папки Modrinth App на маке | 24.11.2026 |
 | Modrinth Hosting: 2 ГБ — $6/мес, 4 ГБ — $12, 6 ГБ — $18, 8 ГБ — $24; при оплате за год −17% ($5 / $10 / $15 / $20). Только USD | [api.modrinth.com/_internal/billing/products](https://api.modrinth.com/_internal/billing/products) | 24.11.2026 |
-| e4mc — бесплатный мод: открывает одиночный мир друзьям по ссылке, пока хозяин в игре. Есть для 1.21.1 и 1.21.11 | [modrinth.com/mod/e4mc](https://modrinth.com/mod/e4mc) | 24.11.2026 |
 | Hetzner CAX11 (2 vCPU, 4 ГБ): €4,5–6,5/мес, источники расходятся, наличие под вопросом | сторонние обзоры, не проверено | 24.11.2026 |
-| Oracle Always Free: по слухам урезан до 2 OCPU / 12 ГБ и отбирает простаивающие машины | один сторонний источник, не проверено | 24.11.2026 |
+| 24.11: Pumpkin 0.2.2 — под игру 26.3; плагины (на Rust, через WIT) ещё в разработке; мобы, животные, ИИ — в работе. Последний коммит 22.11.2026 | [README Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) | 24.11.2026 |
+| Моды «только у игрока» (графика, интерфейс) работают с любым сервером, в том числе Pumpkin | метки client/server на Modrinth | 24.11.2026 |
+| Oracle Always Free: 2 машины E2.1.Micro (1 ГБ, 1/8 ядра, 50 Мбит/с) + Ampere A1 (по одним данным 2 ядра/12 ГБ, по другим 4/24), 10 ТБ исходящего трафика в месяц | [docs.oracle.com](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm), [Customer Connect](https://community.oracle.com/customerconnect/discussion/970310/oci-always-free-updated-ampere-a1-compute-allocation) | 24.11.2026 |
+| Google Cloud free e2-micro: только 1 ГБ исходящего трафика в месяц — для игрового сервера мало | [docs.cloud.google.com](https://docs.cloud.google.com/free/docs/free-cloud-features) | 24.11.2026 |
 
 ## Решения по развилкам
 
@@ -36,7 +36,9 @@
 - 24.11.2026 — Хостинг: **свой VPS**, оплата зарубежной картой; сервер **открыт для всех**.
 - 24.11.2026 — **Без Carry On**: заходит любой игрок с обычной игрой. Моды хотим добавлять позже.
 - 24.11.2026 — Бюджет: **средний, до ~10 заходов**.
-- Ждёт решения: версия игры (26.3 / 1.21.11).
+- 24.11.2026 — Версия игры: **26.3**. Сборку игрока пересоберём сами под 26.3.
+- 24.11.2026 — Хостинг: **сначала бесплатный тариф**, заработает — переезд на платный VPS.
+- Ждёт решения: сервер на Rust (Pumpkin) или на Java (Fabric).
 
 ## Шаги
 
