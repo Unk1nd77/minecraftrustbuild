@@ -1,0 +1,7 @@
+id = "agent_npc"
+name = "Agent NPC"
+version = "0.1.0"
+description = "NPC agents driven by an LLM through a helper program."
+api = "0.2"
+side = "server"
+capabilities = ["registries"]

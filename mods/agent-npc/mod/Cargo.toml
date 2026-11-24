@@ -1,0 +1,12 @@
+[package]
+name = "agent-npc"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+# Путь верен после копирования в ~/horizon-src/local-mods/agent_npc (см. build.sh).
+horizon-mod-api = { path = "../../crates/horizon-mod-api" }
+
+# Мод — свой проект, не член рабочей области игры.
+[workspace]
