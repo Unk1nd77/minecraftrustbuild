@@ -23,5 +23,5 @@ horizon-server cmd --dir ~/horizon-probe "op Unk1nd77"   # любая коман
 - `horizon-server status --dir ~/horizon-probe` — сервер должен быть «Running».
 
 ## Настройки
-`~/horizon-probe/server.toml`: online-mode вкл., whitelist выкл., 20 игроков, автобэкап каждые 6 ч (хранится 12).
+`~/horizon-probe/server.toml`: с 25.11 online-mode выкл., whitelist вкл. (Unk1nd77, Aleks) — решение в `mods/agent-npc/ROUTE.md`, 20 игроков, автобэкап каждые 6 ч (хранится 12).
 Мак уснул или выключен — сервер недоступен.
