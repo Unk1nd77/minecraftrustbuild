@@ -2,8 +2,8 @@
 
 Работа: бот, выглядящий как игрок, по фразе владельца ходит по миру, копает, ставит блоки, крафтит, строит малое; план даёт модель.
 Вердикт: взять и подогнать
-Выбрано: сначала проба готового бота-клиента (Mindcraft/mineflayer через переводчик версий ViaProxy) на отдельном тестовом сервере без лицензии; провал — свой поиск пути в моде по описанию Baritone и mineflayer-pathfinder (A* по графу ходов кусками по времени), навыки для модели — списком из Mindcraft.
-Покрывает: mods/agent-npc/mod/src, npm:mineflayer, ViaProxy
+Выбрано: (ждёт слова владельца) готовое на Rust — бот-клиент на Azalea (поддерживает MC 26.3) с навыками из SeekerCraft (перенос Mindcraft на Rust, 49 инструментов); мозг — наш помощник через HTTP-инструменты SeekerCraft. Запасной путь — перенести поиск пути Azalea и навыки SeekerCraft в наш wasm-мод (тело — манекен, руки — фальшивый игрок). Mindcraft через ViaProxy — отложен: Azalea закрывает то же без переводчика.
+Покрывает: mods/agent-npc/mod/src, cargo:azalea, SeekerCraft
 Проверено: 2026-11-25
 Убираем: ничего
 Цена: проба 1–2 захода, $0; дальше — бот-клиент ≈8–12 заходов + второй лицензионный аккаунт Minecraft (цена не проверена), либо своё в моде ≈30 заходов, $0
@@ -12,11 +12,12 @@
 
 | Вариант | Версия и дата | Берём? Почему | Источник |
 |---|---|---|---|
+| Azalea | main 24.11.2026 (MC 26.3), crates.io 0.16.0+mc26.1, MIT, 832★ | да: бот-клиент на Rust — путь (pathfinder), копание, стройка, инвентарь, крафт | https://github.com/azalea-rs/azalea |
+| SeekerCraft | v1.6.1 (24.09.2026), MIT, 5★, MC 26.2; перенос Mindcraft на Rust+Azalea | да, как основа навыков: 49 инструментов (goto, mine, craft, place, build), HTTP-мост для внешнего «мозга»; риск: проект одного автора, «вайб-код», Windows-скрипты, мозг по умолчанию — DeepSeek Harness | https://github.com/XJungit/seeker-craft |
 | Mindcraft | develop, 27.10.2026, MIT; MC до 1.21.11 | проба как бот-клиент; иначе — список навыков | https://github.com/mindcraft-bots/mindcraft |
 | mineflayer + pathfinder | 4.39.0 (06.09.2026, MIT); данные версий до 26.1 (minecraft-data 3.119.0, проверено npm 25.11) | основа бота-клиента; иначе — алгоритм (resumable A*) | https://github.com/PrismarineJS/mineflayer-pathfinder |
 | ViaProxy | 3.4.14 (27.09.2026, GPL-3.0), сервер до 26.3 | переводчик версий для пробы; на online-mode нужен аккаунт | https://github.com/ViaVersion/ViaProxy |
 | Baritone | 1.20.0 (23.09.2026, LGPL-3.0) | код нет (клиентский мод Java); описание ходов и сегментов | https://github.com/cabaletta/baritone |
-| Rust `pathfinding` | 4.16.0 (07.09.2026, MIT/Apache-2.0) | по желанию для своего A*; wasm32 не проверен | https://crates.io/crates/pathfinding |
 
 ## Чужие грабли
 
