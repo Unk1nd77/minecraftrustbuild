@@ -105,3 +105,4 @@
 Записи до 24.11 — `route/archive/journal-v2.md`.
 
 - 24.11.2026 — маршрут v3: Pumpkin 26.3 на Northflank Sandbox + playit.gg; потолок ~10 заходов.
+- 24.11.2026 — шаг 1 в работе: Pumpkin 0.2.2+26.3 (`pumpkin-probe`) и агент playit 2.0.2 (`playit-probe`, `--network container:pumpkin-probe`) в Docker на маке; туннель Minecraft Java → `wap-timed.tun.ply.gg` (узел Румыния); опрос статуса из интернета: 26.3, ответ ~1,2 с. Ключ — `.secrets/playit-secret` (вне git). Ждём вход игрока и проверку блока после перезапуска.

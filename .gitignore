@@ -27,3 +27,6 @@ target/
 
 # Служебный файл Проводника
 .claude/provodnik-state.json
+
+# Секреты (ключ агента playit и т.п.)
+.secrets/
