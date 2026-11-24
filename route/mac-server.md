@@ -3,7 +3,7 @@
 **Адрес для игроков:** `wap-timed.tun.ply.gg` (Minecraft Java 26.3 или Horizon; игра сама берёт порт 6135 из DNS).
 
 ## Что должно работать
-1. Docker Desktop запущен — в нём агент playit (`playit-probe`, сам стартует вместе с Docker, лимит 64 МБ).
+1. Агент playit — прямо на маке, без Docker (с 25.11): служба `gg.playit.minecraft` стартует при входе в систему и перезапускается при падении, ≈15 МБ. Программа — `~/.local/share/playit/` (v2.0.2), ключ — `.secrets/playit-secret`, лог — `~/Library/Logs/playit.log`. На playit.gg у туннеля Local IP `127.0.0.1`, порт `25565`. Docker для сервера не нужен.
 2. Сервер Horizon — папка `~/horizon-probe`.
 
 ## Команды (Терминал)
@@ -17,7 +17,9 @@ horizon-server cmd --dir ~/horizon-probe "op Unk1nd77"   # любая коман
 Команды лежат в `~/.local/bin`; если терминал их не находит — `export PATH="$HOME/.local/bin:$PATH"`.
 
 ## Если не заходит
-- `docker logs --tail 20 playit-probe` — ищи «playit connected»; если «failed to authenticate» — `docker restart playit-probe`.
+- `tail -20 ~/Library/Logs/playit.log` — ищи «playit connected»; «timed out connecting to local TCP server» — проверь Local IP туннеля на playit.gg (должен быть `127.0.0.1`).
+- Перезапуск playit: `launchctl kickstart -k gui/$(id -u)/gg.playit.minecraft`.
+- Старый контейнер `playit-probe` в Docker остановлен (автозапуск выключен); вернуть: `launchctl bootout gui/$(id -u)/gg.playit.minecraft`, на playit.gg Local IP `192.168.65.254`, `docker update --restart=unless-stopped playit-probe && docker start playit-probe`.
 - `horizon-server status --dir ~/horizon-probe` — сервер должен быть «Running».
 
 ## Настройки
