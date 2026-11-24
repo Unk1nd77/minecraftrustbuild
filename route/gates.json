@@ -1,0 +1,14 @@
+{
+ "steps": {
+  "2": {
+   "ревью": [
+    {
+     "result": "pass",
+     "by": "provodnik:code-reviewer",
+     "date": "2026-11-24T22:58",
+     "report": "route/review-step2.md"
+    }
+   ]
+  }
+ }
+}

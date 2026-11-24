@@ -30,3 +30,6 @@ target/
 
 # Секреты (ключ агента playit и т.п.)
 .secrets/
+
+# Python
+__pycache__/
