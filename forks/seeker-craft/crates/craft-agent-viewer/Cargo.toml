@@ -1,0 +1,19 @@
+[package]
+name = "craft-agent-viewer"
+version.workspace = true
+edition = "2024"
+
+[[bin]]
+name = "craft-agent-viewer"
+path = "src/main.rs"
+
+[dependencies]
+craft-agent         = { workspace = true }
+craft-agent-minecraft = { workspace = true, features = ["azalea-bot"] }
+tokio               = { workspace = true }
+tokio-stream         = { version = "0.1", features = ["sync"] }
+axum                = { workspace = true }
+serde_json          = { workspace = true }
+serde               = { workspace = true }
+anyhow              = { workspace = true }
+dotenvy             = { workspace = true }

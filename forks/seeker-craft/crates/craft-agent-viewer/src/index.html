@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Craft-Agent 控制面板</title>
+<style>
+  :root { --bg:#0f1419; --panel:#161c24; --panel2:#1d2530; --border:#2a3340;
+    --text:#d7dde5; --muted:#8b97a7; --accent:#4aa3ff; --err:#ff5c6c;
+    --green:#3ddc84; --orange:#ff9f43; --purple:#b07cff; --yellow:#ffd166; }
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:14px}
+  #ctl{border-bottom:1px solid var(--border);background:var(--panel);padding:8px 16px;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #ctl h1{font-size:15px;font-weight:600;margin-right:12px;white-space:nowrap}
+  .btn{border:1px solid var(--border);border-radius:6px;padding:6px 14px;font-size:13px;
+    cursor:pointer;background:var(--panel2);color:var(--text);font-weight:500;transition:all .15s}
+  .btn:hover{filter:brightness(1.25)}
+  .btn.start{background:var(--green);border-color:var(--green);color:#000}
+  .btn.stop{background:var(--err);border-color:var(--err);color:#fff}
+  .btn.pause{background:var(--orange);border-color:var(--orange);color:#000}
+  .btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;border-radius:999px;
+    padding:3px 10px;background:var(--panel2);border:1px solid var(--border);color:var(--muted)}
+  .badge b{color:var(--text);font-weight:600}
+  .dot{width:8px;height:8px;border-radius:50%}
+  .dot.go{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .dot.pa{background:var(--orange);box-shadow:0 0 8px var(--orange)}
+  .dot.st{background:var(--muted)}
+  input.goal{border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-size:13px;
+    background:var(--panel2);color:var(--text);width:220px}
+  #log{background:var(--panel2);border-bottom:1px solid var(--border);
+    max-height:140px;overflow-y:auto;padding:8px 16px;font-family:Menlo,monospace;font-size:12px}
+  #log .line{margin:2px 0;color:var(--muted)}
+  #log .line.err{color:var(--err)}
+  #log .line.step{color:var(--accent)}
+  #log .line.done{color:var(--green);font-weight:600}
+  main{display:grid;grid-template-columns:1.05fr 0.95fr;gap:1px;background:var(--border);
+    height:calc(100vh - 340px)}
+  .col{background:var(--bg);overflow-y:auto;padding:14px}
+  .col h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--muted);margin:0 0 12px;position:sticky;top:-14px;background:var(--bg);padding:4px 0}
+  .ev{margin-bottom:12px}
+  .user{background:linear-gradient(180deg,#1b3a5c,#16283c);border:1px solid #2a4a6c;border-radius:10px;padding:10px 12px}
+  .user .label{font-size:11px;color:var(--accent);font-weight:600;margin-bottom:4px}
+  .asst{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .asst .say{line-height:1.55;white-space:pre-wrap}
+  .asst .usage{font-size:11px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);display:flex;gap:12px}
+  .asst .usage span{display:flex;align-items:center;gap:4px}
+  details.reason{margin-top:8px;border-top:1px dashed var(--border);padding-top:6px}
+  details.reason summary{cursor:pointer;color:var(--muted);font-size:12px}
+  details.reason pre{margin:6px 0 0;white-space:pre-wrap;color:#aab4c5;font-size:12.5px;line-height:1.5}
+  .tool{border:1px solid var(--border);border-left-width:4px;border-radius:8px;padding:9px 11px;background:var(--panel);margin-bottom:10px}
+  .tool.perceive{border-left-color:var(--accent)}
+  .tool.look{border-left-color:var(--purple)}
+  .tool.mine{border-left-color:var(--orange)}
+  .tool.press{border-left-color:var(--green)}
+  .tool.manage_knowledge{border-left-color:var(--yellow)}
+  .tool.visual_perceive{border-left-color:#e87fd9}
+  .tool.err{border-color:var(--err);border-left-color:var(--err)}
+  .tool .head{display:flex;align-items:center;gap:8px}
+  .tool .name{font-weight:700;font-family:Menlo,monospace}
+  .tool.perceive .name{color:var(--accent)}
+  .tool.look .name{color:var(--purple)}
+  .tool.mine .name{color:var(--orange)}
+  .tool.press .name{color:var(--green)}
+  .tool.visual_perceive .name{color:#e87fd9}
+  .tool .args{color:var(--muted);font-size:12px;font-family:Menlo,monospace}
+  .tool .err-tag{margin-left:auto;color:var(--err);font-size:11px;font-weight:600}
+  details.res summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:6px}
+  details.res pre{margin:6px 0 0;white-space:pre-wrap;color:#b9c2d0;font-size:12.5px;line-height:1.5;
+    max-height:320px;overflow:auto;background:var(--panel2);border-radius:6px;padding:8px}
+  .tool .shotlink{display:block;margin-top:8px}
+  .tool .shot{max-width:100%;border-radius:6px;border:1px solid var(--border);cursor:zoom-in;display:block;background:#000}
+  .tool .shotcap{color:var(--muted);font-size:11px;margin-top:4px}
+  .knowledge{color:var(--yellow);font-size:12px;border:1px dashed var(--yellow);border-radius:8px;padding:6px 10px;opacity:.85}
+  .checkpoint{background:linear-gradient(135deg,#1d3528,#162c22);border:1px solid #3ddc84;border-radius:8px;padding:8px 12px;margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .checkpoint .cp-icon{color:var(--green);font-size:16px}
+  .checkpoint .cp-label{font-weight:600;color:var(--green)}
+  .checkpoint .cp-info{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+  .checkpoint .cp-btn{font-size:11px;padding:3px 10px;margin-left:auto}
+  .branch{background:linear-gradient(135deg,#2d2835,#221c2a);border:1px solid var(--purple);border-radius:8px;padding:8px 12px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .branch .br-icon{color:var(--purple);font-size:14px}
+  .branch .br-text{font-size:12px;color:var(--muted)}
+  .compaction{background:linear-gradient(135deg,#2a2a20,#222216);border:1px dashed var(--orange);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:var(--yellow)}
+  .empty{color:var(--muted);text-align:center;margin-top:40px}
+  .calls{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .call{background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px 10px}
+  .call .cname{font-family:Menlo,monospace;font-weight:600;color:var(--accent);font-size:13px}
+  .call .cargs{margin:4px 0 0;white-space:pre-wrap;color:var(--muted);font-size:12px;font-family:Menlo,monospace}
+  #stTools{min-width:30px}
+  #totalTokens{font-size:11px}
+  #toolStats{width:100%;margin-top:8px;display:flex;flex-wrap:wrap;gap:4px}
+  #toolStats .ts{font-size:11px;padding:2px 8px;border-radius:4px;background:var(--panel2);border:1px solid var(--border)}
+  #toolStats .ts b{color:var(--accent)}
+  /* 游戏状态面板 */
+  #game-state{border-bottom:1px solid var(--border);background:var(--panel);padding:8px 16px;display:flex;gap:16px;flex-wrap:wrap;align-items:stretch;font-size:12px;min-height:100px}
+  .gs-section{display:flex;flex-direction:column;gap:4px}
+  .gs-section label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+  .gs-bar-row{display:flex;align-items:center;gap:8px}
+  .gs-bar{width:100px;height:10px;background:var(--panel2);border-radius:5px;overflow:hidden;position:relative}
+  .gs-bar-fill{height:100%;border-radius:5px;transition:width .5s ease}
+  .gs-bar-fill.health{background:linear-gradient(90deg,#e74c3c,#3ddc84)}
+  .gs-bar-fill.hunger{background:linear-gradient(90deg,#e67e22,#f1c40f)}
+  .gs-bar-fill.xp{background:linear-gradient(90deg,#2ecc71,#1abc9c)}
+  .gs-bar-text{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:9px;color:#fff;font-weight:700;text-shadow:0 0 3px #000}
+  .gs-info{display:flex;gap:8px;flex-wrap:wrap}
+  .gs-info span{color:var(--muted)}
+  .gs-info b{color:var(--text)}
+  /* 背包网格 */
+  .gs-inv{display:flex;flex-direction:column;gap:2px}
+  .gs-inv-row{display:flex;gap:2px}
+  .gs-slot{width:32px;height:32px;background:var(--panel2);border:1px solid var(--border);border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;color:var(--muted);position:relative;overflow:hidden}
+  .gs-slot.has{color:var(--text);border-color:var(--accent)}
+  .gs-slot .count{font-size:8px;color:var(--muted);position:absolute;bottom:1px;right:2px}
+  .gs-slot .id{font-size:6px;color:var(--muted);position:absolute;top:1px;left:2px;overflow:hidden;text-overflow:ellipsis;max-width:28px;white-space:nowrap}
+  .gs-slot img.mc-ico{width:22px;height:22px;image-rendering:pixelated;image-rendering:crisp-edges;object-fit:contain;pointer-events:none}
+  .gs-slot.hotbar{border-color:var(--green)}
+  .gs-slot.selected{border-color:var(--accent);background:var(--panel2);box-shadow:0 0 6px var(--accent)}
+  .gs-slot.empty{opacity:.4}
+   .gs-effect{display:inline-block;padding:2px 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--border);font-size:10px;color:var(--muted)}
+   /* 世界记忆面板 */
+   #memory{border-bottom:1px solid var(--border);background:var(--panel);padding:8px 16px;display:flex;flex-direction:column;gap:8px;font-size:12px}
+   #memory .mem-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+   #memory .mem-badge{font-size:11px;padding:2px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--border);color:var(--muted)}
+   #memory .mem-badge b{color:var(--text);font-weight:600}
+   #memory .mem-list{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow-y:auto}
+   .mem-item{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;background:var(--panel2);border-left:3px solid var(--border);font-size:12px}
+   .mem-item .mk{font-size:10px;padding:1px 7px;border-radius:4px;color:#000;font-weight:600}
+   .mem-item .mk.Res{background:var(--green)}
+   .mem-item .mk.Str{background:var(--accent)}
+   .mem-item .mk.Cont{background:var(--orange)}
+   .mem-item .mk.Haz{background:var(--err)}
+   .mem-item .mk.Port{background:var(--purple)}
+   .mem-item .mk.Ent{background:#e87fd9}
+   .mem-item .mk.Note{background:var(--yellow)}
+   .mem-item .pos{color:var(--muted);font-family:Menlo,monospace;font-size:11px}
+   .mem-item .dep{margin-left:auto;color:var(--err);font-size:10px}
+   .mem-item .anc{margin-left:auto;color:var(--muted);font-size:11px}
+   .mem-item.anchor{border-left-color:var(--purple)}
+
+</style>
+</head>
+<body>
+<div id="ctl">
+  <span style="font-weight:600;margin-right:8px">Craft-Agent</span>
+  <input class="goal" id="goalInput" placeholder="目标（如：收集木头做工作台）" />
+  <button class="btn" style="background:var(--accent);border-color:var(--accent);color:#fff" onclick="doGoal()">发送目标</button>
+  <span class="badge">步数 <input type="number" id="stepInput" value="0" min="0" max="9999" style="width:50px;background:transparent;border:0;color:var(--text);font-size:12px;text-align:center" title="0=无限循环" /><b>（0=无限）</b></span>
+  <button class="btn start" id="btnStart" onclick="doStart()">启动</button>
+  <button class="btn pause" id="btnPause" onclick="doPause()" disabled>暂停</button>
+  <button class="btn stop" id="btnStop" onclick="doStop()" disabled>停止</button>
+  <span class="badge">状态 <b id="stStatus">就绪</b> <span class="dot st" id="dotStatus"></span></span>
+  <span class="badge">轮次 <b id="stTurns">0</b></span>
+  <span class="badge" id="goalBadge" title="待执行目标数">待办 <b id="stGoals">0</b></span>
+  <span class="badge">工具 <b id="stTools">0</b></span>
+  <span class="badge" id="totalTokens" style="font-family:Menlo,monospace">▲0 ▼0</span>
+</div>
+
+<div id="log"><div class="line" style="color:var(--muted)">等待启动…（输入目标，点击启动）</div></div>
+
+<div id="game-state">
+  <div class="gs-section" id="gs-vitals">
+    <label>状态</label>
+    <div class="gs-bar-row"><span>❤</span><div class="gs-bar"><div class="gs-bar-fill health" style="width:0%"></div><span class="gs-bar-text">0/20</span></div></div>
+    <div class="gs-bar-row"><span>🍖</span><div class="gs-bar"><div class="gs-bar-fill hunger" style="width:0%"></div><span class="gs-bar-text">0/20</span></div></div>
+    <div class="gs-bar-row"><span>✦</span><div class="gs-bar"><div class="gs-bar-fill xp" style="width:0%"></div><span class="gs-bar-text">Lv.0</span></div></div>
+  </div>
+  <div class="gs-section" id="gs-location">
+    <label>位置</label>
+    <div class="gs-info">
+      <span>坐标 <b id="gs-pos">-</b></span>
+      <span>维度 <b id="gs-dim">-</b></span>
+      <span>生物群系 <b id="gs-biome">-</b></span>
+      <span>模式 <b id="gs-gm">-</b></span>
+      <span>朝向 <b id="gs-yaw">-</b></span>
+      <span>俯仰 <b id="gs-pitch">-</b></span>
+    </div>
+    <div class="gs-info">
+      <span>传送门 <b id="gs-portal">-</b></span>
+      <span>击杀 <b id="gs-kills">-</b></span>
+      <span id="gs-effects"></span>
+    </div>
+  </div>
+  <div class="gs-section" id="gs-armor">
+    <label>装备</label>
+    <div class="gs-inv" id="gs-armor-grid"></div>
+  </div>
+  <div class="gs-section" id="gs-hotbar">
+    <label>快捷栏</label>
+    <div class="gs-inv" id="gs-hotbar-grid"></div>
+  </div>
+  <div class="gs-section" id="gs-inventory">
+    <label>背包</label>
+    <div class="gs-inv" id="gs-inv-grid"></div>
+  </div>
+</div>
+
+<div id="perceive-state" style="background:var(--panel);padding:8px 16px;font-size:12px;border-bottom:1px solid var(--border)">
+  <label style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600">LLM 感知（当前游戏状态）</label>
+  <pre id="perceiveText" style="margin:4px 0 0;white-space:pre-wrap;color:#b9c2d0;font-size:12.5px;line-height:1.5;max-height:120px;overflow-y:auto">等待首帧状态…</pre>
+</div>
+
+<div id="memory">
+  <div class="mem-head">
+    <label style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600">世界记忆库</label>
+    <span class="mem-badge">坐标记忆 <b id="memCells">0</b></span>
+    <span class="mem-badge">锚点 <b id="memAnchors">0</b></span>
+  </div>
+  <div class="mem-list" id="memList"><div class="empty" style="color:var(--muted);text-align:center;margin-top:10px">等待扫描…</div></div>
+</div>
+
+<main>
+  <section class="col"><h2>对话历史</h2><div id="chat"></div></section>
+  <section class="col"><h2>工具调用与结果</h2><div id="tools"></div></section>
+</main>
+
+<script>
+// 紧凑模式（?compact=1）：只显示 bot 实时状态（状态/位置/快捷栏/背包 + LLM 感知 + 世界记忆）。
+// 隐藏控制台（目标输入/启动暂停停止/步数/工具/token 统计）、底部日志、对话历史与工具调用两列。
+// DSH 内嵌仪表盘用该模式加载；独立打开 viewer 时无此参数保持原样（完整控制台）。
+if (new URLSearchParams(location.search).has("compact")) {
+  var compactMain = document.querySelector("main");
+  if (compactMain) compactMain.style.display = "none";
+  var compactCtl = document.getElementById("ctl");
+  if (compactCtl) compactCtl.style.display = "none";
+  var compactLog = document.getElementById("log");
+  if (compactLog) compactLog.style.display = "none";
+  document.documentElement.style.height = "auto";
+  document.body.style.height = "auto";
+}
+const TOOLS = {perceive:"perceive",look:"look",mine:"mine",press:"press",visual_perceive:"visual_perceive",manage_knowledge:"manage_knowledge",collect:"collect",craft:"craft",place:"place",equip:"equip",use_item:"use_item",attack:"attack",combat:"combat",move_to:"move_to",look_at:"look_at",search_block:"search_block",move_away:"move_away",dig_down:"dig_down",consume:"consume",build:"build",blueprints:"blueprints"};
+function esc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function shortArgs(a){const s=typeof a=="string"?a:JSON.stringify(a);return s.length>120?s.slice(0,120)+" …":s}
+
+async function doStart(){
+  const r=await fetch("/api/connect",{method:"POST"});
+  const j=await r.json();
+  if(!j.ok) alert("启动失败: "+(j.error||"未知错误"));
+}
+async function doStop(){await fetch("/api/stop",{method:"POST"})}
+async function doPause(){await fetch("/api/pause",{method:"POST"})}
+async function doGoal(){
+  const goal=document.getElementById("goalInput").value;
+  if(!goal) return alert("请输入目标");
+  await fetch("/api/goal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({goal})});
+}
+
+// 状态轮询（带失败退避）：viewer 未启动时 fetch 全失败，连续失败 10 次（≈5s）后
+// 降频到 10s 一次并亮“未连接”灯，避免控制台每 500ms 一条 ERR_CONNECTION_REFUSED。
+let statusFailStreak=0;
+async function pollStatus(){
+  let ok=false;
+  try{const r=await fetch("/api/status");const s=await r.json();
+    if(r.ok){
+      ok=true;
+      const running=s.running,paused=s.paused;
+      const start=document.getElementById("btnStart"),pause=document.getElementById("btnPause"),stop=document.getElementById("btnStop");
+      start.disabled=running;stop.disabled=!running;pause.disabled=!running;
+      pause.textContent=paused?"继续":"暂停";
+      document.getElementById("stStatus").textContent=running?(paused?"暂停中":"运行中"):"就绪";
+      document.getElementById("dotStatus").className="dot "+(running?(paused?"pa":"go"):"st");
+      document.getElementById("stTurns").textContent=s.step??0;
+      const pg=s.pending_goals??0;
+      document.getElementById("stGoals").textContent=pg;
+      document.getElementById("goalBadge").style.borderColor=pg>0?"var(--accent)":"";
+    }
+  }catch(e){}
+  statusFailStreak=ok?0:statusFailStreak+1;
+  if(!ok&&statusFailStreak>=10){
+    document.getElementById("stStatus").textContent="未连接";
+    document.getElementById("dotStatus").className="dot st";
+  }
+  setTimeout(pollStatus,statusFailStreak>=10?10000:500);
+}
+pollStatus();
+
+const logEl=document.getElementById("log");
+function addLog(text,cls){
+  const d=document.createElement("div");d.className="line"+(cls?" "+cls:"");d.textContent=text;
+  logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;
+  if(logEl.children.length>200) logEl.removeChild(logEl.firstChild);
+}
+const evtSource=new EventSource("/api/events");
+evtSource.onmessage=function(e){
+  try{const d=JSON.parse(e.data);
+    if(d.kind==="log") addLog(d.text);
+    else if(d.kind==="step") addLog(`第${d.step}步: ${d.action}`,"step");
+    else if(d.kind==="done") addLog(d.reason,"done");
+    else if(d.kind==="error") addLog(d.message,"err");
+    else if(d.kind==="perceive") document.getElementById("perceiveText").textContent=d.state||"";
+    else if(d.kind==="memory") renderMemory(d);
+  }catch(_){}
+};
+
+// 世界记忆可视化
+const MEM_KIND_CLASS={Resource:"Res",Structure:"Str",Container:"Cont",Hazard:"Haz",Portal:"Port",Entity:"Ent",Note:"Note"};
+const MEM_KIND_LABEL={Resource:"资源",Structure:"结构",Container:"容器",Hazard:"危险",Portal:"传送门",Entity:"实体",Note:"标注"};
+function renderMemory(d){
+  document.getElementById("memCells").textContent=d.cells??0;
+  document.getElementById("memAnchors").textContent=d.anchors??0;
+  let snap;
+  try{snap=JSON.parse(d.json||"{}")}catch(_){snap={}}
+  const cells=snap.cells||[];
+  const anchors=snap.anchors||[];
+  const list=document.getElementById("memList");
+  if(!cells.length && !anchors.length){
+    list.innerHTML='<div class="empty" style="color:var(--muted);text-align:center;margin-top:10px">暂无记忆</div>';
+    return;
+  }
+  // 锚点置顶
+  let html="";
+  for(const a of anchors){
+    const p=a.pos?`(${a.pos.x},${a.pos.y},${a.pos.z})`:"";
+    html+=`<div class="mem-item anchor"><span class="mk Note">锚</span><span>${esc(a.name)}</span><span class="pos">${esc(a.label||"")}</span><span class="anc">${p}</span></div>`;
+  }
+  for(const c of cells){
+    const kc=MEM_KIND_CLASS[c.kind]||"Note";
+    const kl=MEM_KIND_LABEL[c.kind]||c.kind;
+    const p=`(${c.pos.x},${c.pos.y},${c.pos.z})`;
+    const dep=c.depleted?'<span class="dep">已耗尽</span>':"";
+    html+=`<div class="mem-item"><span class="mk ${kc}">${kl}</span><span>${esc(c.label||c.item||"")}</span><span class="pos">${p}</span>${dep}</div>`;
+  }
+  list.innerHTML=html;
+}
+
+// 世界记忆库面板：直接接收 st.memory（{cells:[...], anchors:[...]}）渲染
+function renderMemoryPanel(mem){
+  const cells=Array.isArray(mem.cells)?mem.cells:[];
+  const anchors=Array.isArray(mem.anchors)?mem.anchors:[];
+  document.getElementById("memCells").textContent=cells.length;
+  document.getElementById("memAnchors").textContent=anchors.length;
+  const list=document.getElementById("memList");
+  if(!cells.length && !anchors.length){
+    list.innerHTML='<div class="empty" style="color:var(--muted);text-align:center;margin-top:10px">暂无记忆</div>';
+    return;
+  }
+  let html="";
+  for(const a of anchors){
+    const p=a.pos?`(${a.pos.x},${a.pos.y},${a.pos.z})`:"";
+    html+=`<div class="mem-item anchor"><span class="mk Note">锚</span><span>${esc(a.name)}</span><span class="pos">${esc(a.label||"")}</span><span class="anc">${p}</span></div>`;
+  }
+  for(const c of cells){
+    const kc=MEM_KIND_CLASS[c.kind]||"Note";
+    const kl=MEM_KIND_LABEL[c.kind]||c.kind;
+    const p=`(${c.pos.x},${c.pos.y},${c.pos.z})`;
+    const dep=c.depleted?'<span class="dep">已耗尽</span>':"";
+    html+=`<div class="mem-item"><span class="mk ${kc}">${kl}</span><span>${esc(c.label||c.item||"")}</span><span class="pos">${p}</span>${dep}</div>`;
+  }
+  list.innerHTML=html;
+}
+
+let lastEventCount = 0;
+function render(data){
+  document.getElementById("stTools").textContent=data.tool_total??0;
+  const tot = document.getElementById("totalTokens");
+  tot.innerHTML = `<span style="color:var(--accent)">▲${data.total_input_tokens||0}</span> <span style="color:var(--green)">▼${data.total_output_tokens||0}</span>`;
+
+  const events=data.events||[];
+  if(!events.length && lastEventCount===0){
+    document.getElementById("chat").innerHTML='<div class="empty">暂无数据</div>';
+    document.getElementById("tools").innerHTML='<div class="empty">暂无数据</div>';
+    lastEventCount=0;
+    return
+  }
+  const chat=document.getElementById("chat"),tools=document.getElementById("tools");
+  for(let i=lastEventCount;i<events.length;i++){
+    const e=events[i];
+    if(e.kind==="user"){
+      const c=e.content||"";
+      const label=c.startsWith("【当前游戏状态")?"感知":c.startsWith("【邻近世界记忆")?"记忆":c.startsWith("【当前目标")?"目标":"用户";
+      const d=document.createElement("div");d.className="ev user";
+      d.innerHTML=`<div class="label">${label}</div><div>${esc(c)}</div>`;chat.appendChild(d)
+    }else if(e.kind==="assistant"){
+      const d=document.createElement("div");d.className="ev asst";
+      let h="";
+      if(e.content)h+=`<div class="say">${esc(e.content)}</div>`;
+      if(e.reasoning)h+=`<details class="reason" open><summary>推理链</summary><pre>${esc(e.reasoning)}</pre></details>`;
+      if(e.tool_calls&&e.tool_calls.length){
+        h+='<div class="calls">';
+        for(const c of e.tool_calls){
+          h+=`<div class="call"><span class="cname">${esc(c.name)}</span><pre class="cargs">${esc(shortArgs(c.args))}</pre></div>`;
+        }
+        h+='</div>';
+      }
+      if(e.usage){
+        h+=`<div class="usage"><span>▲${e.usage.input_tokens||0}</span><span>▼${e.usage.output_tokens||0}</span></div>`;
+      }
+      if(!e.content&&!e.reasoning&&!(e.tool_calls&&e.tool_calls.length))h+='<div class="say" style="color:var(--muted)">（空回复）</div>';
+      d.innerHTML=h;chat.appendChild(d)
+    }else if(e.kind==="tool"){
+      const d=document.createElement("div"),cls=TOOLS[e.name]||"";
+      d.className="ev tool "+cls+(e.is_error?" err":"");
+      const len=(e.content||"").length;
+      d.innerHTML=`<div class="head"><span class="name">${esc(e.name)}</span>`+
+        (e.is_error?`<span class="err-tag">出错</span>`:"")+
+        `</div>`+(e.content?`<details class="res" open><summary>结果（${len}字符）</summary><pre>${esc(e.content)}</pre></details>`:"")+
+        (e.shot?`<a class="shotlink" href="/api/shot/${encodeURIComponent(e.shot)}" target="_blank"><img class="shot" src="/api/shot/${encodeURIComponent(e.shot)}" loading="lazy" /></a><div class="shotcap">${esc(e.shot)}</div>`:"");
+      tools.appendChild(d)
+    }else if(e.kind==="checkpoint"){
+      const d=document.createElement("div");d.className="ev checkpoint";
+      d.innerHTML=`<span class="cp-icon">保存点</span><span class="cp-label">${esc(e.label)}</span>`+
+        (e.turn!==undefined?`<span class="cp-info">第 ${e.turn} 轮</span>`:"")+
+        (e.input_tokens!==undefined?`<span class="cp-info">▲${e.input_tokens} ▼${e.output_tokens}</span>`:"")+
+        (e.messages!==undefined?`<span class="cp-info">${e.messages} 条消息</span>`:"");
+      chat.appendChild(d)
+    }else if(e.kind==="branch"){
+      const d=document.createElement("div");d.className="ev branch";
+      d.innerHTML=`<span class="br-icon">分叉</span><span class="br-text">从 ${esc(e.from)} 分叉: ${esc(e.summary)}</span>`;
+      chat.appendChild(d)
+    }else if(e.kind==="compaction"){
+      const d=document.createElement("div");d.className="ev compaction";
+      d.textContent=`压缩: ${e.summary||''}（压缩前 ${e.tokens_before||0} tokens）`;
+      chat.appendChild(d)
+    }else if(e.kind==="knowledge"){
+      const d=document.createElement("div");d.className="ev knowledge";
+      d.textContent="知识库变更："+(e.action||"");tools.appendChild(d)
+    }
+  }
+  lastEventCount=events.length;
+
+  if(data.by_tool){
+    const ts=document.getElementById("toolStats");
+    if(!ts){
+      const s=document.createElement("div");s.id="toolStats";
+      tools.parentNode.insertBefore(s,tools);
+    }
+    const el=document.getElementById("toolStats")||tools.parentNode.querySelector("#toolStats");
+    if(el){
+      el.innerHTML=Object.entries(data.by_tool).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="ts">${esc(k)} <b>${v}</b></span>`).join("");
+    }
+  }
+}
+// 会话轮询（带失败退避）：与 pollStatus 同理，viewer 未启动时降频到 10s。
+let sessionFailStreak=0;
+async function poll(){
+  let ok=false;
+  try{const r=await fetch("/api/session",{cache:"no-store"});if(r.ok){render(await r.json());ok=true;}}catch(_){}
+  sessionFailStreak=ok?0:sessionFailStreak+1;
+  setTimeout(poll,sessionFailStreak>=5?10000:1000);
+}
+poll();
+
+// 游戏状态面板
+const INV_ITEM_COLORS={
+  "minecraft:air":"transparent",
+  "dirt":"#8B6B4D","stone":"#7F7F7F","cobblestone":"#7A7A7A","bedrock":"#3C3C3C",
+  "oak_log":"#6B4226","oak_planks":"#B0783E","dark_oak_log":"#3C2415","spruce_log":"#4A3520","birch_log":"#C4B48A",
+  "iron_ore":"#D4AF37","coal_ore":"#2C2C2C","diamond_ore":"#4AE0E0",
+  "iron_ingot":"#D4AF37","gold_ingot":"#FFD700","diamond":"#4AE0E0",
+  "crafting_table":"#8B4513","furnace":"#5C5C5C","chest":"#C4792A",
+  "cooked_beef":"#B5651D","bread":"#D4A047","apple":"#FF2D2D",
+  "shield":"#C0C0C0",
+  "iron_sword":"#D4D4D4","iron_pickaxe":"#D4D4D4","iron_axe":"#D4D4D4","iron_shovel":"#D4D4D4","iron_hoe":"#D4D4D4",
+  "diamond_sword":"#4AE0E0","diamond_pickaxe":"#4AE0E0","diamond_axe":"#4AE0E0","diamond_shovel":"#4AE0E0","diamond_hoe":"#4AE0E0",
+  "wooden_pickaxe":"#B0783E","wooden_axe":"#B0783E","wooden_shovel":"#B0783E","wooden_sword":"#B0783E",
+  "stone_pickaxe":"#7F7F7F","stone_axe":"#7F7F7F","stone_shovel":"#7F7F7F","stone_sword":"#7F7F7F",
+  "wooden_helmet":"#B0783E","wooden_chestplate":"#B0783E","wooden_leggings":"#B0783E","wooden_boots":"#B0783E",
+  "iron_helmet":"#D4D4D4","iron_chestplate":"#D4D4D4","iron_leggings":"#D4D4D4","iron_boots":"#D4D4D4",
+  "diamond_helmet":"#4AE0E0","diamond_chestplate":"#4AE0E0","diamond_leggings":"#4AE0E0","diamond_boots":"#4AE0E0",
+  "torch":"#FFB347","stick":"#B0783E","flint_and_steel":"#7F7F7F",
+  "feather":"#F5F5DC","string":"#C0C0C0","bone":"#E8E0C8",
+  "arrow":"#B5651D","bow":"#8B6B4D",
+  "water_bucket":"#4A90D9","lava_bucket":"#FF4500","bucket":"#7F7F7F",
+  "glass":"#ADD8E6","sand":"#E8D5A0","gravel":"#8C8C8C","obsidian":"#1C0954",
+};
+function invColor(id){
+  if(!id)return"transparent";
+  const base=id.split(":")[1]||id;
+  return INV_ITEM_COLORS[base]||INV_ITEM_COLORS[id]||"#3A3A4A";
+}
+function invEmoji(id){
+  if(!id)return"";
+  const base=id.split(":")[1]||id;
+  const map={
+    "iron_sword":"🗡","diamond_sword":"🗡","stone_sword":"🗡","wooden_sword":"🗡",
+    "iron_pickaxe":"⛏","diamond_pickaxe":"⛏","stone_pickaxe":"⛏","wooden_pickaxe":"⛏",
+    "iron_axe":"🪓","diamond_axe":"🪓","stone_axe":"🪓","wooden_axe":"🪓",
+    "iron_shovel":"🫴","diamond_shovel":"🫴",
+    "shield":"🛡",
+    "oak_log":"🪵","spruce_log":"🪵","birch_log":"🪵","dark_oak_log":"🪵",
+    "oak_planks":"🟫","spruce_planks":"🟫","birch_planks":"🟫",
+    "crafting_table":"🔨","furnace":"🔥","chest":"📦",
+    "cobblestone":"🪨","stone":"🪨","dirt":"🟤","sand":"🟡","gravel":"🔘","bedrock":"⬛",
+    "iron_ore":"⛏","coal_ore":"⛏","diamond_ore":"💎",
+    "iron_ingot":"🔩","gold_ingot":"🥇","diamond":"💎",
+    "cooked_beef":"🥩","bread":"🍞","apple":"🍎",
+    "torch":"🔥","flint_and_steel":"🔪","stick":"🥢",
+    "bow":"🏹","arrow":"➡",
+    "water_bucket":"💧","lava_bucket":"🌋","bucket":"🪣",
+    "glass":"🪟",
+    "obsidian":"⬛",
+    "iron_helmet":"🪖","diamond_helmet":"🪖",
+    "iron_chestplate":"👕","diamond_chestplate":"👕",
+    "feather":"🪶","string":"🧵","bone":"🦴",
+  };
+  return map[base]||map[id]||"";
+}
+// ── 真实 MC 物品图标（minecraft-textures：一次加载，base64 内嵌，无跨域/404 问题）──
+// 数据源：https://cdn.jsdelivr.net/npm/minecraft-textures@26.2.1/dist/textures/json/1.21.2.json
+// 每个条目 { id:"minecraft:oak_log", readable:"Oak Log", texture:"data:image/png;base64,..." }
+const MC_TEX_JSON_URL="https://cdn.jsdelivr.net/npm/minecraft-textures@26.2.1/dist/textures/json/1.21.2.json";
+let mcTexMap=null; // {id: dataURL}，懒加载后缓存
+let mcTexLoading=null;
+function ensureMcTex(){
+  if(mcTexMap!==null)return mcTexMap;
+  if(mcTexLoading===null){
+    mcTexLoading=fetch(MC_TEX_JSON_URL).then(r=>r.ok?r.json():null).then(j=>{
+      const m={};
+      if(j&&Array.isArray(j.items)){
+        for(const it of j.items){
+          if(it&&typeof it.id==="string"&&typeof it.texture==="string"&&it.texture.startsWith("data:image")){
+            m[it.id]=it.texture;
+            // 同时存无命名空间版本，兜底匹配
+            const bare=it.id.split(":")[1];
+            if(bare&&!(bare in m))m[bare]=it.texture;
+          }
+        }
+      }
+      mcTexMap=m;
+      return m;
+    }).catch(()=>{mcTexMap={};return mcTexMap;});
+  }
+  return mcTexLoading;
+}
+function mcTexSrc(id){
+  if(!id||mcTexMap===null)return"";
+  return mcTexMap[id]||mcTexMap[id.split(":")[1]]||"";
+}
+function renderInvCell(slot,isHotbar,selectedSlot){
+  const div=document.createElement("div");
+  const cls=["gs-slot"];
+  if(isHotbar)cls.push("hotbar");
+  if(slot.slot===selectedSlot)cls.push("selected");
+  else if(!slot.id||slot.id==="minecraft:air"||slot.id.endsWith("air"))cls.push("empty");
+  else cls.push("has");
+  div.className=cls.join(" ");
+  if(slot.id&&slot.id!=="minecraft:air"&&!slot.id.endsWith("air")){
+    const base=slot.id.split(":")[1]||slot.id;
+    const dataUrl=mcTexSrc(slot.id);
+    if(dataUrl){
+      const img=document.createElement("img");
+      img.className="mc-ico";
+      img.alt=base;
+      img.src=dataUrl;
+      div.appendChild(img);
+    }else{
+      const em=invEmoji(slot.id);
+      div.innerHTML=em?`<span style="font-size:14px">${em}</span>`:`<span style="font-size:10px">${base.slice(0,4)||"?"}</span>`;
+    }
+    if(slot.count>1)div.innerHTML+=`<span class="count">${slot.count}</span>`;
+    div.style.borderColor=invColor(slot.id);
+  }else{
+    div.textContent="";
+  }
+  return div;
+}
+function buildInvGrid(inv,selectedSlot){
+  const hotbarEl=document.getElementById("gs-hotbar-grid");
+  const invEl=document.getElementById("gs-inv-grid");
+  const armorEl=document.getElementById("gs-armor-grid");
+  hotbarEl.innerHTML="";invEl.innerHTML="";if(armorEl)armorEl.innerHTML="";
+  // 首次渲染即触发 MC 图标表加载；加载完成后重绘一次让图标出现
+  if(mcTexMap===null){
+    ensureMcTex().then(()=>{ if(inv!==undefined)buildInvGrid(inv,selectedSlot); }).catch(()=>{});
+  }
+  // 装备区：MC 槽号 5-8 = 头盔/胸甲/护腿/靴子
+  if(armorEl){
+    const armorOrder=[{slot:5,label:"头盔"},{slot:6,label:"胸甲"},{slot:7,label:"护腿"},{slot:8,label:"靴子"}];
+    const armorRow=document.createElement("div");armorRow.className="gs-inv-row";
+    for(const a of armorOrder){
+      const slot=(inv||[]).find(s=>s.slot===a.slot)||{slot:a.slot,id:"",count:0};
+      armorRow.appendChild(renderInvCell(slot,false,null));
+    }
+    armorEl.appendChild(armorRow);
+  }
+  // MC 客户端槽号布局：0-4 副手/盔甲区（忽略），5-8 盔甲，9-35 主背包，36-44 快捷栏。
+  // selected_slot 是 0-8 的快捷栏索引，对应真实槽号 36+selected_slot。
+  const HOTBAR_BASE=36;
+  const invSlots=inv?.filter(s=>s.slot>=9&&s.slot<=35)||[];
+  // 快捷栏：9格一行（真实槽号 36-44）
+  const hRow=document.createElement("div");hRow.className="gs-inv-row";
+  for(let i=0;i<9;i++){
+    const realSlot=HOTBAR_BASE+i;
+    const slot=(inv||[]).find(s=>s.slot===realSlot)||{slot:realSlot,id:"",count:0};
+    // 手持高亮：selected_slot 是 0-8 索引，与 i 直接比较
+    hRow.appendChild(renderInvCell(slot,true,i===selectedSlot));
+  }
+  hotbarEl.appendChild(hRow);
+  // 背包：9列，3行（真实槽号 9-35）
+  for(let row=0;row<3;row++){
+    const rDiv=document.createElement("div");rDiv.className="gs-inv-row";
+    for(let col=0;col<9;col++){
+      const idx=9+row*9+col;
+      const slot=invSlots.find(s=>s.slot===idx)||{slot:idx,id:"",count:0};
+      rDiv.appendChild(renderInvCell(slot,false,selectedSlot));
+    }
+    invEl.appendChild(rDiv);
+  }
+}
+function formatPos(pos){
+  if(!pos)return"-";
+  if(!Array.isArray(pos))return"-";
+  try{return pos.map(v=>+v.toFixed(1)).join(", ")}catch(e){return"-"}
+}
+// 游戏状态轮询（带失败退避）：viewer 未启动（fetch 抛错 / !ok）连续失败 5 次（≈10s）后，
+// 在感知区显示中文提示并降频到 10s；成功一次即恢复 2s。注意 not_connected 是正常状态
+//（viewer 活着但 bot 没连），不计入失败，仍保持 2s 轮询等 bot 上线。
+let gsFailStreak=0;
+async function pollGameState(){
+  // 先安排下一次轮询（放最前，保证任何提前 return / 异常都不会中断自动更新）
+  // 间隔按当前失败 streak 动态定：退避中 10s，否则 2s。
+  const streakAtStart=gsFailStreak;
+  setTimeout(pollGameState,streakAtStart>=5?10000:2000);
+  try{
+    const r=await fetch("/api/game-state",{cache:"no-store"});
+    if(!r.ok){gsFailStreak++;return;}
+    const st=await r.json();
+    gsFailStreak=0;
+    if(!st||st.status==="not_connected"){
+      document.getElementById("gs-pos").textContent="未连接";
+      return;
+    }    // 血量
+    const hp=st.health??0;
+    document.querySelector("#gs-vitals .gs-bar-fill.health").style.width=Math.min(100,hp/20*100)+"%";
+    document.querySelector("#gs-vitals .gs-bar-fill.health").parentNode.querySelector(".gs-bar-text").textContent=hp.toFixed(1)+"/20";
+    // 饥饿
+    const hg=st.hunger??0;
+    document.querySelector("#gs-vitals .gs-bar-fill.hunger").style.width=Math.min(100,hg/20*100)+"%";
+    document.querySelector("#gs-vitals .gs-bar-fill.hunger").parentNode.querySelector(".gs-bar-text").textContent=hg.toFixed(1)+"/20";
+    // 经验
+    const xpLv=st.experience_level??0;
+    const xpPct=st.experience_progress??0;
+    document.querySelector("#gs-vitals .gs-bar-fill.xp").style.width=Math.min(100,xpPct*100)+"%";
+    document.querySelector("#gs-vitals .gs-bar-fill.xp").parentNode.querySelector(".gs-bar-text").textContent="Lv."+xpLv;
+    // 位置
+    document.getElementById("gs-pos").textContent=formatPos(st.position);
+    document.getElementById("gs-yaw").textContent=(st.yaw??0).toFixed(1)+"°";
+    document.getElementById("gs-pitch").textContent=(st.pitch??0).toFixed(1)+"°";
+    document.getElementById("gs-dim").textContent=st.dimension?(st.dimension.includes(":")?st.dimension.split(":").pop()?.replace(/[\]\)]/g,""):st.dimension):"-";
+    document.getElementById("gs-biome").textContent=st.biome?.split(".").pop()||"-";
+    document.getElementById("gs-gm").textContent=st.gamemode||"-";
+    // 效果
+    const effEl=document.getElementById("gs-effects");
+    if(st.effects?.length){
+      effEl.innerHTML="效果: "+st.effects.map(e=>`<span class="gs-effect">${e.id.split(":").pop()} ${e.amplifier+1}</span>`).join(" ");
+    }else{
+      effEl.innerHTML="";
+    }
+    // 传送门状态（portal_active：下界传送门是否已激活）
+    const portalEl=document.getElementById("gs-portal");
+    if(portalEl){
+      portalEl.textContent=st.portal_active==null?"-":(st.portal_active?"🔥 已激活":"未检测到");
+    }
+    // 击杀统计（kill_counts）
+    const killEl=document.getElementById("gs-kills");
+    if(killEl){
+      const kc=st.kill_counts;
+      if(kc&&kc.length)killEl.textContent=kc.map(k=>`${k[0]}×${k[1]}`).join(" ");
+      else killEl.textContent="无";
+    }
+    // LLM 感知：直接用 scene_desc 实时刷新（不再依赖 SSE，解决"等待首帧状态"）
+    if(st.scene_desc){
+      const pt=document.getElementById("perceiveText");
+      if(pt)pt.textContent=st.scene_desc;
+    }
+    // 世界记忆库：直接用 st.memory（{cells,anchors}）实时刷新
+    if(st.memory&&typeof st.memory==="object"){
+      renderMemoryPanel(st.memory);
+    }
+    // 背包
+    if(st.inventory){
+      buildInvGrid(st.inventory,st.held_item&&st.held_item!=="minecraft:air"?st.selected_slot??0:null);
+    }
+  }catch(_){gsFailStreak++;}
+  // 退避中且失败：感知区给中文提示（只写一次用词，避免每轮刷屏感）
+  if(gsFailStreak===5){
+    document.getElementById("gs-pos").textContent="未连接";
+    const pt=document.getElementById("perceiveText");
+    if(pt)pt.textContent="viewer 未启动（127.0.0.1:8080 连不上）。先跑..\\scripts\\start.ps1 拉起 viewer 再连 bot，面板会自动恢复。";
+  }
+}
+pollGameState();
+</script>
+</body>
+</html>
