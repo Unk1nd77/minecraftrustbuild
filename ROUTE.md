@@ -15,12 +15,10 @@
 ## Решения пользователя
 
 - 10.11 — Rust; открыт для всех.
-- 24.11 — **Всё на Horizon** (игра и сервер на Rust, 26.3); моды — на Rust через API Horizon. Pumpkin снят (маршрут v3 — `route/archive/`).
+- 24.11 — **Всё на Horizon** (игра и сервер на Rust, 26.3); моды — на Rust через API Horizon. Pumpkin снят.
 - 24.11 — **Northflank Sandbox + playit.gg** (без карты); AWS закрыт, Dify не поднимаем; бюджет до ~10 заходов.
 
 ## Факты
-
-Пересмотры 24.11 — `route/archive/`.
 
 | Факт | Источник | Дата |
 |---|---|---|
@@ -28,7 +26,7 @@
 | Сервер Horizon: сборки для Linux x86-64 и macOS (Linux ARM — только из исходников); online-mode по умолчанию; whitelist по умолчанию вкл.; встроенные бэкапы по расписанию; Docker-образа нет — собирать самим, файлы игры монтировать | [hosting](https://github.com/horizon-rust/horizon/blob/main/docs/hosting.md) | 24.11 |
 | Файлы игры для сервера готовятся из своей копии Minecraft 26.3 (лаунчер Horizon или `horizon-prepare`: игра 26.3 + Java 25 + `server.jar`), папка `26.3` копируется на сервер | hosting, §2 | 24.11 |
 | Память сервера: ~300 МБ в простое, ~1,2 ГБ на 20 игроков; `low_memory=true` — ~0,98 ГБ | hosting, §10 | 24.11 |
-| На маке: нет официального лаунчера Minecraft и Java 25; есть Modrinth (Java 21), Docker | проверено командами | 24.11 |
+| На маке нет официального лаунчера и Java 25; есть Modrinth, Docker | команды | 24.11 |
 | Northflank Sandbox: без карты, 2 сервиса + 2 задания, до $20/мес, не засыпает, диски входят; наружу только HTTP; «не для продакшена» | [pricing](https://northflank.com/pricing), [ports](https://northflank.com/docs/v1/application/network/configure-ports) | 24.11 |
 | playit.gg: без карты, Minecraft Java бесплатно; агент в Docker; туннель `wap-timed.tun.ply.gg` уже создан (узел Румыния) | [playit.gg](https://playit.gg/), шаг 1 | 24.11 |
 | **Не проверено:** готовит ли лаунчер Horizon файлы без официального лаунчера; пускает ли сервер Horizon обычную игру через playit; уложится ли в $20 | шаги 1, 3 | — |
