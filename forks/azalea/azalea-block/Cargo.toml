@@ -1,0 +1,24 @@
+[package]
+name = "azalea-block"
+description = "Representation of Minecraft block states."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+azalea-block-macros.workspace = true
+azalea-buf.workspace = true
+azalea-registry-builtin.workspace = true
+
+[dev-dependencies]
+azalea-registry.workspace = true
+criterion.workspace = true
+rand.workspace = true
+
+[[bench]]
+name = "block"
+harness = false
+
+[lints]
+workspace = true

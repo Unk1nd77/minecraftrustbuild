@@ -1,0 +1,22 @@
+[package]
+name = "azalea-codec-macros"
+description = "Macros used internally by azalea-codec."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2.workspace = true
+quote.workspace = true
+syn.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+azalea-codec = { workspace = true, features = ["serde_json"] }
+serde_json.workspace = true

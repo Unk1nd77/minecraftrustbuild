@@ -1,0 +1,26 @@
+[package]
+name = "azalea-registry"
+description = "Use Minecraft's registries."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+azalea-buf.workspace = true
+azalea-chat = { workspace = true, features = ["azalea-buf"] }
+azalea-codec = { workspace = true, features = ["simdnbt", "uuid"] }
+azalea-core.workspace = true
+azalea-registry-macros.workspace = true
+azalea-registry-builtin.workspace = true
+indexmap.workspace = true
+simdnbt.workspace = true
+tracing.workspace = true
+azalea-block.workspace = true
+azalea-auth = { workspace = true, features = ["azalea-codec"] }
+uuid.workspace = true
+thiserror.workspace = true
+crc32c.workspace = true
+
+[lints]
+workspace = true
