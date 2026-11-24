@@ -26,10 +26,14 @@ target/
 *.swp
 
 # Служебный файл Проводника
-.claude/provodnik-state.json
+**/.claude/provodnik-state.json
 
 # Секреты (ключ агента playit и т.п.)
 .secrets/
 
 # Python
 __pycache__/
+
+# Помощник agent_npc: рабочая папка и состояние
+mods/agent-npc/helper/run/
+mods/agent-npc/helper/state.json
