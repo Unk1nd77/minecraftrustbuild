@@ -58,6 +58,8 @@ TOOLS = {
     "attack": {"target": str},
     "defend": {},
     "equip": {"item": str},
+    "smelt": {"output": str, "fuel": str, "count": int, "table_x": int, "table_y": int, "table_z": int},
+    "consume": {"item": str},
 }
 # Атаковать можно только мобов: игроков (в т. ч. хозяина) — никогда.
 NO_ATTACK = {"player", "minecraft:player", "villager", "minecraft:villager", "iron_golem", "minecraft:iron_golem"}
@@ -82,6 +84,10 @@ SYSTEM = f"""Ты — Алекс, бот-игрок в Minecraft (ник Aleks).
 - attack {{target}} — ударить ближайшего моба этого вида (zombie, skeleton, spider, cow, ...); если далеко — сначала подойти;
   для убийства повторяй attack, пока моб не исчезнет из состояния. Игроков и жителей не атакуешь никогда
 - defend {{}} — 5 секунд отбиваться от враждебных мобов рядом
+- smelt {{output, fuel, count, table_x, table_y, table_z}} — пожарить/переплавить в печи: output — что получить
+  (cooked_porkchop, cooked_beef, iron_ingot, glass, charcoal), fuel — чем топить из инвентаря (coal, charcoal,
+  oak_planks, oak_log); печь из инвентаря ставит сам, стоящую печь укажи координатами table_x/y/z
+- consume {{item}} — съесть еду из инвентаря
 Перед первым шагом и после каждого шага тебе пришлют состояние (позиция, инвентарь, что рядом,
 известные постройки с координатами) и результат шага. Шаг не удался — попробуй иначе или заверши
 с done и честно скажи почему. "say" — по-русски, до 15 слов, без смайликов. Не больше {MAX_STEPS} шагов."""
@@ -264,6 +270,7 @@ class Brain:
             except (OSError, ValueError) as e:
                 ok, detail = False, f"бот не ответил: {e}"
             detail = clean(detail, RESULT_MAX)
+            time.sleep(1.5)  # описание окружения у бота обновляется раз в секунду: не читать старое
             log(f"  → {'ок' if ok else 'не вышло'}: {detail[:150]}")
             prompt = (f"Результат шага {tool}: {'успех' if ok else 'НЕ ВЫШЛО'}. {detail}\n"
                       f"Состояние:\n{scene()}\nСледующий шаг или done.")
