@@ -30,7 +30,7 @@ OWNER = os.environ.get("BOT_OWNER", "Unk1nd77")
 NAMES = {"алекс", "алёкс", "aleks", "alex"}
 STOP_WORDS = {"стой", "стоп", "хватит", "отмена", "stop"}
 STATE = Path(__file__).resolve().parent / "bot_state.json"
-CHAT_WINDOW = 120      # секунд: после обращения к боту можно продолжать без имени
+CHAT_WINDOW = 300      # секунд после последней реплики разговора (хозяина или бота): можно без имени
 
 DAILY_LIMIT = 300      # ходов модели в сутки
 MAX_STEPS = 20         # инструментов на одну задачу
@@ -108,11 +108,15 @@ def clean(text, limit):
     return text.lstrip("/").strip()[:limit]
 
 
+LAST_SAID = [0.0]  # время последней реплики бота: окно разговора тянется и от неё
+
+
 def say(text):
     """Фраза в общий чат от имени бота. Никогда не начинается с «/» (не команда)."""
     text = clean(text, SAY_MAX)
     if text:
         http_safe("POST", "/api/bot_tool", {"name": "chat", "args": {"content": text}})
+        LAST_SAID[0] = time.time()
 
 
 def scene():
@@ -191,7 +195,7 @@ class Brain:
         while True:
             msgs = http_safe("GET", "/api/chat").get("messages", [])
             for msg in msgs if isinstance(msgs, list) else []:
-                task = addressed(str(msg), time.time() - self.last_talk < CHAT_WINDOW)
+                task = addressed(str(msg), time.time() - max(self.last_talk, LAST_SAID[0]) < CHAT_WINDOW)
                 if task is None:
                     continue
                 self.last_talk = time.time()
