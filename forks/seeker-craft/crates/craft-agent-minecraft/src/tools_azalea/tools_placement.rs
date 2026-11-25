@@ -160,12 +160,8 @@ impl GameTool for BuildTool {
                 .get("block")
                 .and_then(|v| v.as_str())
                 .ok_or_else(|| anyhow::anyhow!("第{}个方块缺少 block", i + 1))?;
-            // 先 goto 到目标位置
-            let goto_result = _exec_action(&adapter, MinecraftAction::Goto { x, y, z });
-            if goto_result.starts_with("错误") {
-                results.push(format!("第{}个 (goto) 失败: {goto_result}", i + 1));
-                break;
-            }
+            // agent_npc: в клетку будущего блока не идём (бот вставал на место блока и сам себе
+            // мешал); do_place сам подходит на расстояние руки.
             // 放置方块
             let place_result = _exec_action(
                 &adapter,
@@ -176,7 +172,10 @@ impl GameTool for BuildTool {
                     z,
                 },
             );
-            if place_result.starts_with("错误") {
+            // agent_npc: успех — только «Placed … at (x,y,z)» ровно в эту клетку (без переноса
+            // в другое место и без «命令超时»); иначе стоп и честный отчёт.
+            let exact = format!("Placed {block_id} at ({x},{y},{z}).");
+            if place_result.starts_with("错误") || !place_result.contains(&exact) || place_result.contains("已自动移到") {
                 results.push(format!(
                     "第{}个 (place {block_id}) 失败: {place_result}",
                     i + 1
@@ -185,9 +184,10 @@ impl GameTool for BuildTool {
             }
             results.push(format!("第{}个: placed {block_id} @({x},{y},{z})", i + 1));
         }
+        let failed = results.iter().any(|r| r.contains("失败"));
         Ok(ToolResult {
             message: results.join("\n"),
-            is_error: false,
+            is_error: failed,
             images: vec![],
         })
     }
@@ -310,7 +310,10 @@ impl GameTool for BuildBlueprintTool {
                     z: bz,
                 },
             );
-            if place_result.starts_with("错误") {
+            // agent_npc: успех — только «Placed … at (x,y,z)» ровно в эту клетку (без переноса
+            // в другое место и без «命令超时»); иначе стоп и честный отчёт.
+            let exact = format!("Placed {block_id} at ({x},{y},{z}).");
+            if place_result.starts_with("错误") || !place_result.contains(&exact) || place_result.contains("已自动移到") {
                 results.push(format!(
                     "第{}个 (place {block_id}) 失败: {place_result}",
                     i + 1

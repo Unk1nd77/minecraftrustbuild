@@ -395,11 +395,16 @@ pub async fn do_place(bot: &Client, item: &str, pos: BlockPos) -> Result<String,
     // below 方块，bot 视线天然对准 below。azalea 的 force_block 跳过了视线对齐。
     let expected_block = item_to_block_kind(item);
     let mut placed_ok = false;
-    let below_center = azalea::Vec3::new(
-        below.x as f64 + 0.5,
-        below.y as f64 + 0.5,
-        below.z as f64 + 0.5,
-    );
+    // agent_npc: смотреть в центр опоры — при опоре на уровне глаз луч попадает в боковую
+    // грань, и блок ставится сбоку (часто в клетку самого бота → сервер отказывает). Если глаза
+    // выше опоры, смотрим в центр её верхней грани: клик приходится сверху, блок встаёт в цель.
+    let eye_y = bot.position().map(|p| p.y + 1.62).unwrap_or(f64::MIN);
+    let aim_y = if eye_y > below.y as f64 + 1.0 {
+        below.y as f64 + 0.999
+    } else {
+        below.y as f64 + 0.5
+    };
+    let below_center = azalea::Vec3::new(below.x as f64 + 0.5, aim_y, below.z as f64 + 0.5);
     for attempt in 0..2u8 {
         // P33: 让 bot 看向 below 方块中心，确保服务端 place 校验通过
         bot.look_at(below_center);

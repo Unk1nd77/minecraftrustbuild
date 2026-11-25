@@ -244,7 +244,7 @@ pub fn timeout_ticks(cmd: &BotCommand) -> u64 {
         BotCommand::Gather { .. } => 2400,       // 120s
         BotCommand::MakeObsidian { .. } => 1600, // 80s（含多次放水+等待+挖取）
         // 放置/开容器
-        BotCommand::Place { .. } => 100,         // 5s
+        BotCommand::Place { .. } => 600,         // agent_npc: 30s — do_place сам подходит, ждёт предмет в руке, повторяет; 5s не хватало (таймаут, а установка шла в фоне)
         BotCommand::OpenContainer { .. } => 100, // 5s
         // 高层自动合成（采集→合成→放置链）
         BotCommand::AutoCraft { .. } => 1000, // 50s
