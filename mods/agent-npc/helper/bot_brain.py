@@ -55,7 +55,12 @@ TOOLS = {
     "pickup": {},
     "give": {"item": str, "count": int, "target": str},
     "search_for_block": {"block": str, "radius": int},
+    "attack": {"target": str},
+    "defend": {},
+    "equip": {"item": str},
 }
+# Атаковать можно только мобов: игроков (в т. ч. хозяина) — никогда.
+NO_ATTACK = {"player", "minecraft:player", "villager", "minecraft:villager", "iron_golem", "minecraft:iron_golem"}
 
 SYSTEM = f"""Ты — Алекс, бот-игрок в Minecraft (ник Aleks). Тобой командует только хозяин, игрок {OWNER}.
 Ты выполняешь его задачу по одному шагу. Каждый твой ответ — ровно одна строка JSON без разметки:
@@ -73,6 +78,10 @@ SYSTEM = f"""Ты — Алекс, бот-игрок в Minecraft (ник Aleks).
 - goto {{x, y, z}}, goto_player {{target}}, follow {{target}}, stop_follow {{}}
 - give {{item, count, target}} — отдать игроку (count 0 = всё)
 - search_for_block {{block, radius}} — найти блоки рядом (вернёт координаты)
+- equip {{item}} — взять в руку (меч, кирку) или надеть броню
+- attack {{target}} — ударить ближайшего моба этого вида (zombie, skeleton, spider, cow, ...); если далеко — сначала подойти;
+  для убийства повторяй attack, пока моб не исчезнет из состояния. Игроков и жителей не атакуешь никогда
+- defend {{}} — 5 секунд отбиваться от враждебных мобов рядом
 Перед первым шагом и после каждого шага тебе пришлют состояние (позиция, инвентарь, что рядом,
 известные постройки с координатами) и результат шага. Шаг не удался — попробуй иначе или заверши
 с done и честно скажи почему. "say" — по-русски, до 15 слов, без смайликов. Не больше {MAX_STEPS} шагов."""
@@ -150,6 +159,8 @@ def parse_step(answer):
             args[key] = max(-30_000_000, min(30_000_000, int(v)))
         elif kind is str and isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9_:]{1,40}", v):
             args[key] = v
+    if tool == "attack" and args.get("target", "").lower() in NO_ATTACK:
+        return text, None, {}, False
     return text, tool, args, False
 
 
