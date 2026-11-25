@@ -27,7 +27,7 @@ use azalea_physics::{
 use azalea_protocol::packets::game::{
     ServerboundInteract, ServerboundPunch, ServerboundUseItem, s_interact::InteractionHand,
     s_player_action::{self, ServerboundPlayerAction},
-    s_swing::ServerboundSwing, s_use_item_on::ServerboundUseItemOn,
+    s_use_item_on::ServerboundUseItemOn,
 };
 use azalea_registry::item::{ItemStack, ItemStackData, components};
 use azalea_world::World;
@@ -270,10 +270,16 @@ pub fn handle_start_use_item_queued(
                 false
             };
 
-            if !hit_result_matches {
+            // agent_npc: a forced block is clicked on its top face even when the look ray hits a
+            // side (support at or above eye level): placing «on top of force_block» is what the
+            // caller means; a side hit would put the block next to it (often into the bot).
+            let side_hit = matches!(&hit_result, HitResult::Block(b) if b.block_pos == force_block && b.direction != Direction::Up);
+            if !hit_result_matches || side_hit {
                 // we're not looking at the block, so make up some numbers
+                let c = force_block.center();
                 hit_result = HitResult::Block(BlockHitResult {
-                    location: force_block.center(),
+                    // the top face's centre, so the click lies on the face it names
+                    location: azalea_core::position::Vec3::new(c.x, f64::from(force_block.y) + 1.0, c.z),
                     direction: Direction::Up,
                     block_pos: force_block,
                     inside: false,
