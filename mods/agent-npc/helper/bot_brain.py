@@ -30,6 +30,7 @@ OWNER = os.environ.get("BOT_OWNER", "Unk1nd77")
 NAMES = {"алекс", "алёкс", "aleks", "alex"}
 STOP_WORDS = {"стой", "стоп", "хватит", "отмена", "stop"}
 STATE = Path(__file__).resolve().parent / "bot_state.json"
+CHAT_WINDOW = 120      # секунд: после обращения к боту можно продолжать без имени
 
 DAILY_LIMIT = 300      # ходов модели в сутки
 MAX_STEPS = 20         # инструментов на одну задачу
@@ -110,14 +111,17 @@ def scene():
     return clean(st.get("scene_desc", ""), 1500) if isinstance(st, dict) else ""
 
 
-def addressed(msg):
-    """Текст задачи, если сообщение — от владельца и начинается с имени бота."""
+def addressed(msg, talking=False):
+    """Текст задачи, если сообщение — от владельца и начинается с имени бота. В разговоре
+    (`talking`: владелец обращался к боту меньше CHAT_WINDOW секунд назад) имя не обязательно."""
     m = re.match(r"^\[chat:([^\]]+)\] (.*)$", msg, re.S)
     if not m or m.group(1) != OWNER:
         return None
     words = m.group(2).strip().split(maxsplit=1)
-    if not words or words[0].lower().strip(",.!:;") not in NAMES:
+    if not words:
         return None
+    if words[0].lower().strip(",.!:;") not in NAMES:
+        return m.group(2).strip() if talking else None
     return words[1].strip() if len(words) > 1 else ""
 
 
@@ -155,6 +159,7 @@ class Brain:
         self.tasks = []
         self.lock = threading.Lock()
         self.cancel = threading.Event()
+        self.last_talk = 0.0
         st = read_json(STATE, {})
         self.state = st if isinstance(st, dict) else {}
 
@@ -173,9 +178,10 @@ class Brain:
         while True:
             msgs = http_safe("GET", "/api/chat").get("messages", [])
             for msg in msgs if isinstance(msgs, list) else []:
-                task = addressed(str(msg))
+                task = addressed(str(msg), time.time() - self.last_talk < CHAT_WINDOW)
                 if task is None:
                     continue
+                self.last_talk = time.time()
                 if task.lower().strip(" .!,") in STOP_WORDS:
                     self.cancel.set()
                     with self.lock:
