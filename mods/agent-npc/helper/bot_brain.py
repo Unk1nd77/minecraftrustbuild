@@ -171,6 +171,8 @@ class Brain:
         self.lock = threading.Lock()
         self.cancel = threading.Event()
         self.last_talk = 0.0
+        self.history = []
+        self.result = ""
         st = read_json(STATE, {})
         self.state = st if isinstance(st, dict) else {}
 
@@ -211,7 +213,14 @@ class Brain:
             say("Слушаю.")
             return
         started = time.time()
-        prompt = f"Новая задача от хозяина: {task}\nСостояние:\n{scene()}"
+        # Каждая задача — новый разговор с моделью: иначе контекст пухнет от описаний
+        # окружения после каждого шага и модель перестаёт отвечать за TIMEOUT. Память —
+        # короткий список прошлых задач и итогов.
+        self.model.stop()
+        past = "\n".join(f"- «{t}» → {r}" for t, r in self.history) or "- нет"
+        prompt = (f"Прошлые задачи (для контекста):\n{past}\n"
+                  f"Новая задача от хозяина: {task}\nСостояние:\n{scene()}")
+        self.result = "не закончена"
         for step in range(MAX_STEPS + 3):  # +3 на непонятые ответы
             if self.cancel.is_set():
                 http_safe("POST", "/api/bot_tool", {"name": "stop_follow", "args": {}})
@@ -225,10 +234,16 @@ class Brain:
                 return
             answer = self.model.ask(prompt)
             if answer is None:
+                log("модель не ответила — перезапуск и вторая попытка")
+                self.model.stop()
+                answer = self.model.ask(prompt)
+            if answer is None:
+                log("модель не ответила дважды")
                 say("Не могу подумать (помощник не отвечает), задачу бросил.")
                 return
             text, tool, args, done = parse_step(answer)
             if done:
+                self.result = text or "готово"
                 say(text or "Готово.")
                 log(f"готово: {text}")
                 return
@@ -264,6 +279,7 @@ class Brain:
             except Exception as e:  # одна сломанная задача не роняет мозг
                 log(f"сбой задачи: {e!r}")
                 say("Что-то пошло не так, задачу бросил.")
+            self.history = (self.history + [(task[:100], getattr(self, "result", "?")[:100])])[-5:]
 
 
 if __name__ == "__main__":
