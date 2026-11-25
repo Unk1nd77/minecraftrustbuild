@@ -352,16 +352,9 @@ fn find_ingredient_slot(
     if let Some(s) = find_source_slot(inv, kind) {
         return Some(s);
     }
-    // 兜底：网格里可能有上次残留的同种原料
-    let slots = inv.slots()?;
-    for s in grid_slots.clone() {
-        if let Some(stack) = slots.get(s)
-            && !stack.is_empty()
-            && stack.kind() == kind
-        {
-            return Some(s);
-        }
-    }
+    // agent_npc: из клеток сетки не берём (ни тот же предмет, ни замену): там уже разложенные
+    // ингредиенты этого же крафта, сетку перед раскладкой чистит clear_grid.
+    let _ = &grid_slots;
     // P23: 别名替换——找不到精确 kind 时，尝试同类其他变体
     for alt_kind in expand_ingredient_aliases(kind) {
         if alt_kind == kind {
@@ -375,19 +368,8 @@ fn find_ingredient_slot(
             );
             return Some(s);
         }
-        for s in grid_slots.clone() {
-            if let Some(stack) = slots.get(s)
-                && !stack.is_empty()
-                && stack.kind() == alt_kind
-            {
-                eprintln!(
-                    "[craft] P23 别名替换（网格）：{} -> {}",
-                    kind.to_str(),
-                    alt_kind.to_str()
-                );
-                return Some(s);
-            }
-        }
+        // agent_npc: замену из клеток сетки не берём — там уже разложенные
+        // ингредиенты; иначе бот перекладывает доски из клетки в клетку и сетка не заполняется.
     }
     None
 }
@@ -545,7 +527,7 @@ pub async fn do_craft_2x2(bot: &Client, item: &str, count: u32) -> Result<String
             sleep(Duration::from_millis(100)).await;
             if let Ok(inv) = bot.get_inventory()
                 && let Ok(Some(menu)) = inv.menu()
-                && matches!(menu, azalea::inventory::Menu::Player(_))
+                && matches!(*menu, azalea_inventory::Menu::Player(_))
             {
                 break;
             }
@@ -558,7 +540,7 @@ pub async fn do_craft_2x2(bot: &Client, item: &str, count: u32) -> Result<String
 
     // 二次确认：菜单必须是 Player（2×2 网格只在此菜单下有效）
     if let Ok(Some(menu)) = inv.menu()
-        && !matches!(menu, azalea::inventory::Menu::Player(_))
+        && !matches!(*menu, azalea_inventory::Menu::Player(_))
     {
         return Err(format!(
             "合成 {item} 失败：当前打开的不是玩家背包（2×2 网格不可用）。\
@@ -1537,6 +1519,36 @@ pub async fn do_craft_3x3(
     ))
 }
 
+/// agent_npc: вариант ингредиента с наибольшим остатком в инвентаре; при равенстве — первый.
+fn pick_variant(
+    counts: &dyn Fn(ItemKind) -> u32,
+    used: &mut Vec<(ItemKind, u32)>,
+    items: &[ItemKind],
+) -> Option<ItemKind> {
+    let left = |k: ItemKind, used: &Vec<(ItemKind, u32)>| {
+        let u = used.iter().find(|(x, _)| *x == k).map_or(0, |(_, n)| *n);
+        counts(k).saturating_sub(u)
+    };
+    // В книге рецептов у тега часто один вариант (oak_planks): добавляем его «родню» (все доски).
+    let mut all: Vec<ItemKind> = Vec::new();
+    for k in items {
+        for a in std::iter::once(*k).chain(expand_ingredient_aliases(*k)) {
+            if !all.contains(&a) {
+                all.push(a);
+            }
+        }
+    }
+    let items = &all[..];
+    let best = *items
+        .iter()
+        .max_by_key(|k| (left(**k, used), std::cmp::Reverse(items.iter().position(|x| x == *k))))?;
+    match used.iter_mut().find(|(x, _)| *x == best) {
+        Some((_, n)) => *n += 1,
+        None => used.push((best, 1)),
+    }
+    Some(best)
+}
+
 /// 按配方书（服务端下发）做 3×3 合成：shaped 按网格摆放，shapeless 顺序摆放。
 /// 需已打开工作台（Crafting 菜单）。返回完成信息。
 pub async fn do_craft_3x3_recipe(
@@ -1545,6 +1557,13 @@ pub async fn do_craft_3x3_recipe(
     count: u32,
 ) -> Result<String, String> {
     use crate::azalea::recipe_book::StoredRecipe;
+    // agent_npc: тег-ингредиент (#planks) — берём тот вариант, которого в инвентаре больше
+    // всего (с учётом уже распределённых клеток), а не всегда первый по списку (oak_planks).
+    let inv = bot
+        .get_inventory()
+        .map_err(|e| format!("获取容器失败（确认已打开工作台）: {e:?}"))?;
+    let inv_counts = |k: ItemKind| -> u32 { super::count_item_in_player_slots(&inv, k) };
+    let mut used: Vec<(ItemKind, u32)> = Vec::new();
     let (grid_items, label) = match recipe {
         StoredRecipe::Shaped {
             width,
@@ -1560,10 +1579,10 @@ pub async fn do_craft_3x3_recipe(
                 for c in 0..w {
                     let idx = r * w + c;
                     if let Some(Some(ing)) = grid.get(idx)
-                        && let Some(k) = ing.items.first()
+                        && let Some(k) = pick_variant(&inv_counts, &mut used, &ing.items)
                     {
                         // 工作台槽位：row*3+col+1
-                        placed.push((r * 3 + c + 1, *k));
+                        placed.push((r * 3 + c + 1, k));
                     }
                 }
             }
@@ -1572,8 +1591,8 @@ pub async fn do_craft_3x3_recipe(
         StoredRecipe::Shapeless { ingredients, .. } => {
             let mut placed: Vec<(usize, ItemKind)> = Vec::new();
             for (i, ing) in ingredients.iter().enumerate() {
-                if let Some(k) = ing.items.first() {
-                    placed.push((i + 1, *k));
+                if let Some(k) = pick_variant(&inv_counts, &mut used, &ing.items) {
+                    placed.push((i + 1, k));
                 }
             }
             (placed, "shapeless")
@@ -1585,9 +1604,7 @@ pub async fn do_craft_3x3_recipe(
         return Err("配方书无可用原料（可能是 tag 原料未解析）".to_string());
     }
 
-    let inv = bot
-        .get_inventory()
-        .map_err(|e| format!("获取容器失败（确认已打开工作台）: {e:?}"))?;
+    eprintln!("[craft agent_npc] раскладка: {:?}", grid_items.iter().map(|(g, k)| (*g, k.to_str())).collect::<Vec<_>>());
 
     let crafts_needed = count.max(1);
     let mut crafted = 0u32;
@@ -1612,6 +1629,7 @@ pub async fn do_craft_3x3_recipe(
             place_one(&inv, src, g).await;
         }
 
+        eprintln!("[craft agent_npc] сетка: {:?}", GRID.clone().map(|g| inv.slots().and_then(|v| v.get(g).filter(|st| !st.is_empty()).map(|st| st.kind().to_str()))).collect::<Vec<_>>());
         // 等服务端算结果（最多 2s）
         let mut has_result = false;
         for _ in 0..20 {
