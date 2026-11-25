@@ -267,11 +267,11 @@ pub fn timeout_ticks(cmd: &BotCommand) -> u64 {
         // give 基于 discard，给 20s 余量。
         BotCommand::Follow { .. } => 20,
         // P111：按玩家名单次导航——先解析玩家坐标再走 Goto，给 30s（同 GotoAnchor）。
-        BotCommand::GotoPlayer { .. } => 30,
+        BotCommand::GotoPlayer { .. } => 600, // agent_npc: было 30 тиков (1,5 с) при задуманных 30 с
         // P112：搜块返回坐标是读扫描，20s 足够。
-        BotCommand::SearchBlock { .. } => 20,
+        BotCommand::SearchBlock { .. } => 400, // agent_npc: было 20 тиков при задуманных 20 с
         // P113：远离=解析实体 + goto 反向，给 30s（同 GotoAnchor）。
-        BotCommand::MoveAway { .. } => 30,
+        BotCommand::MoveAway { .. } => 600, // agent_npc: было 30 тиков при задуманных 30 с
         BotCommand::StopFollow => 20,
         // P116：模式开关即时生效。
         BotCommand::SetMode { .. } => 20,
