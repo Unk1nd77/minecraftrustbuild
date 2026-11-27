@@ -6,6 +6,7 @@
 #   - [workspace.dependencies]：公共依赖版本单点声明，成员用 `dep.workspace = true`
 [workspace]
 resolver = "3"
+exclude = ["vendor"]
 members = [
     "crates/craft-agent",             # 核心：通用抽象（types / GameAdapter / core：WorldMemory·GameTool·ToolRegistry）
     "crates/craft-agent-minecraft",   # MC 适配器：azalea 协议（精确状态）+ 49 工具
@@ -76,3 +77,4 @@ lto = "fat"
 codegen-units = 1
 strip = "symbols"
 panic = "abort"
+

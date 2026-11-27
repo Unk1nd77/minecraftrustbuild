@@ -34,7 +34,7 @@ pub fn is_container_open(bot: &Client) -> bool {
     if let Ok(inv) = bot.get_inventory()
         && let Ok(Some(menu)) = inv.menu()
     {
-        return !matches!(menu, azalea::inventory::Menu::Player(_));
+        return !matches!(*menu, azalea_inventory::Menu::Player(_));
     }
     false
 }

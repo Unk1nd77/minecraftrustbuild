@@ -10,7 +10,7 @@
 
 use azalea::BlockPos;
 use azalea::container::ContainerHandleRef;
-use azalea::inventory::operations::ThrowClick;
+use azalea_inventory::operations::ThrowClick;
 use azalea::pathfinder::goals::BlockPosGoal;
 use azalea::prelude::*;
 use azalea_registry::builtin::{BlockKind, ItemKind};

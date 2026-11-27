@@ -900,3 +900,153 @@ async fn walk_to_reach_for_place(bot: &Client, pos: BlockPos) {
     });
     let _ = tokio::time::timeout(Duration::from_secs(5), goto_fut).await;
 }
+
+// ── agent_npc: план стройки заранее ────────────────────────────────────────────
+//
+// `plan_build` смотрит на мир до первого блока: порядок (снизу вверх), где нужны временные
+// опоры (столбик до грунта под блоком, которому не на что встать), какие клетки надо
+// расчистить (трава, цветы), каких материалов не хватает. Ничего не ставит.
+
+/// Растения и прочее, что игрок ставит «поверх» (в Minecraft — replaceable).
+fn is_replaceable_name(name: &str) -> bool {
+    let n = name.trim_start_matches("minecraft:");
+    matches!(
+        n,
+        "short_grass" | "tall_grass" | "fern" | "large_fern" | "dead_bush" | "leaf_litter"
+            | "short_dry_grass" | "tall_dry_grass" | "bush" | "snow" | "vine" | "glow_lichen"
+            | "dandelion" | "poppy" | "blue_orchid" | "allium" | "azure_bluet" | "red_tulip"
+            | "orange_tulip" | "white_tulip" | "pink_tulip" | "oxeye_daisy" | "cornflower"
+            | "lily_of_the_valley" | "wildflowers" | "pink_petals" | "seagrass" | "water"
+    )
+}
+
+fn kind_name_at(bot: &Client, pos: BlockPos) -> Option<String> {
+    block_kind_at(bot, pos).map(|k| k.to_str().to_string())
+}
+
+/// Клетка годится как опора снизу: в мире твёрдый блок (не растение) или блок из плана раньше.
+fn supports(bot: &Client, pos: BlockPos, planned: &std::collections::HashSet<BlockPos>) -> bool {
+    planned.contains(&pos) || kind_name_at(bot, pos).is_some_and(|n| !is_replaceable_name(&n))
+}
+
+pub async fn plan_build(bot: &Client, blocks: Vec<(BlockPos, String)>) -> String {
+    use std::collections::{BTreeMap, HashSet};
+    const MAX_SUPPORT_DEPTH: i32 = 6;
+    let mut order: Vec<(BlockPos, String)> = blocks;
+    // снизу вверх, внутри слоя — по порядку координат (стены ровными рядами)
+    order.sort_by_key(|(p, _)| (p.y, p.x, p.z));
+    let targets: HashSet<BlockPos> = order.iter().map(|(p, _)| *p).collect();
+    let mut errors: Vec<String> = Vec::new();
+    let mut clear: Vec<serde_json::Value> = Vec::new();
+    let mut steps: Vec<serde_json::Value> = Vec::new();
+    let mut need: BTreeMap<String, u32> = BTreeMap::new();
+    let mut planned: HashSet<BlockPos> = HashSet::new();
+    let mut support_cells: Vec<BlockPos> = Vec::new();
+
+    for (p, block) in &order {
+        let id = normalize_item(block);
+        if ItemKind::from_str(&id).is_err() {
+            errors.push(format!("неизвестный блок {block} в ({},{},{})", p.x, p.y, p.z));
+            continue;
+        }
+        match kind_name_at(bot, *p) {
+            Some(n) if n.trim_start_matches("minecraft:") == id.trim_start_matches("minecraft:") => {
+                planned.insert(*p); // уже стоит что нужно
+                continue;
+            }
+            Some(n) if is_replaceable_name(&n) => {
+                clear.push(serde_json::json!({"x": p.x, "y": p.y, "z": p.z, "was": n}));
+            }
+            Some(n) => {
+                errors.push(format!("клетка ({},{},{}) занята: {n}", p.x, p.y, p.z));
+                continue;
+            }
+            None => {}
+        }
+        // опора снизу: если нет — столбик временных блоков до грунта
+        let below = p.down(1);
+        if !supports(bot, below, &planned) {
+            let mut col = Vec::new();
+            let mut c = below;
+            while !supports(bot, c, &planned) && col.len() < MAX_SUPPORT_DEPTH as usize {
+                if targets.contains(&c) {
+                    break; // под ним сам будет блок постройки — он встанет раньше по порядку
+                }
+                col.push(c);
+                c = c.down(1);
+            }
+            if !supports(bot, c, &planned) && !targets.contains(&c) {
+                errors.push(format!(
+                    "под ({},{},{}) пусто глубже {MAX_SUPPORT_DEPTH} блоков — опору не поставить",
+                    p.x, p.y, p.z
+                ));
+                continue;
+            }
+            for s in col.into_iter().rev() {
+                if let Some(n) = kind_name_at(bot, s)
+                    && is_replaceable_name(&n)
+                {
+                    clear.push(serde_json::json!({"x": s.x, "y": s.y, "z": s.z, "was": n}));
+                }
+                steps.push(serde_json::json!({"x": s.x, "y": s.y, "z": s.z, "block": "", "temp": true}));
+                planned.insert(s);
+                support_cells.push(s);
+            }
+        }
+        steps.push(serde_json::json!({"x": p.x, "y": p.y, "z": p.z, "block": id, "temp": false}));
+        *need.entry(id.clone()).or_default() += 1;
+        planned.insert(*p);
+    }
+
+    // инвентарь: что есть
+    let mut have: BTreeMap<String, u32> = BTreeMap::new();
+    if let Ok(inv) = bot.get_inventory() {
+        for id in need.keys() {
+            if let Ok(k) = ItemKind::from_str(id) {
+                have.insert(id.clone(), count_item_in_inventory(&inv, k));
+            }
+        }
+        // материал опор: что из дешёвого есть сверх нужного постройке
+        let supports_n = support_cells.len() as u32;
+        let mut filler = String::new();
+        if supports_n > 0 {
+            for cand in ["dirt", "cobblestone", "cobbled_deepslate", "netherrack", "oak_planks", "birch_planks"] {
+                if let Ok(k) = ItemKind::from_str(cand) {
+                    let n = count_item_in_inventory(&inv, k);
+                    if n >= need.get(cand).copied().unwrap_or(0) + supports_n {
+                        filler = cand.to_string();
+                        break;
+                    }
+                }
+            }
+            if filler.is_empty() {
+                errors.push(format!(
+                    "для {supports_n} временных опор нет материала (земля/булыжник/доски)"
+                ));
+            } else {
+                for s in steps.iter_mut() {
+                    if s["temp"] == true {
+                        s["block"] = serde_json::Value::String(filler.clone());
+                    }
+                }
+            }
+        }
+    }
+    let missing: BTreeMap<String, u32> = need
+        .iter()
+        .filter_map(|(id, n)| {
+            let h = have.get(id).copied().unwrap_or(0);
+            (h < *n).then(|| (id.clone(), n - h))
+        })
+        .collect();
+    serde_json::json!({
+        "steps": steps,
+        "clear": clear,
+        "need": need,
+        "have": have,
+        "missing": missing,
+        "supports": support_cells.len(),
+        "errors": errors,
+    })
+    .to_string()
+}

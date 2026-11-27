@@ -73,7 +73,7 @@ pub async fn do_trade(bot: &Client, ext: &SharedExt, offer_index: u32) -> anyhow
         .get_inventory()
         .map_err(|e| anyhow::anyhow!("获取交易容器失败（确认村民界面已打开）: {e:?}"))?;
     // 点击结果槽（slot 2）执行交易
-    inv.click(azalea::inventory::operations::PickupClick::Left { slot: Some(2) });
+    inv.click(azalea_inventory::operations::PickupClick::Left { slot: Some(2) });
     tokio::time::sleep(Duration::from_millis(200)).await;
     // 收回到背包
     inv.shift_click(2usize);

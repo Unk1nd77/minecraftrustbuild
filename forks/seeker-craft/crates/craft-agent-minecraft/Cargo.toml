@@ -19,15 +19,15 @@ reqwest.workspace = true
 # 弓箭/穿戴所需 API（stop_use_item / use_item_air / force_miss），详见 vendor/azalea 的本地提交。
 # 永久写 https 源（可移植，别人 clone 能直接编）；本地离线开发由 .cargo/config.toml 的
 # [patch] 自动重定向到 vendor/azalea 本地副本，无需再手动改 file://。
-azalea = { git = "https://github.com/XJungit/azalea", rev = "3615b0722f4b51a636083adbd5b95274885959a8", optional = true }
-azalea-client = { git = "https://github.com/XJungit/azalea", rev = "3615b0722f4b51a636083adbd5b95274885959a8", optional = true }
-azalea-inventory = { git = "https://github.com/XJungit/azalea", rev = "3615b0722f4b51a636083adbd5b95274885959a8", optional = true }
-azalea-registry = { git = "https://github.com/XJungit/azalea", rev = "3615b0722f4b51a636083adbd5b95274885959a8", optional = true }
-azalea-world = { git = "https://github.com/XJungit/azalea", rev = "3615b0722f4b51a636083adbd5b95274885959a8", optional = true }
-azalea-protocol = { git = "https://github.com/XJungit/azalea", rev = "3615b0722f4b51a636083adbd5b95274885959a8", default-features = false, optional = true }
+azalea = { path = "../../vendor/azalea/azalea", optional = true }
+azalea-client = { path = "../../vendor/azalea/azalea-client", optional = true }
+azalea-inventory = { path = "../../vendor/azalea/azalea-inventory", optional = true }
+azalea-registry = { path = "../../vendor/azalea/azalea-registry", optional = true }
+azalea-world = { path = "../../vendor/azalea/azalea-world", optional = true }
+azalea-protocol = { path = "../../vendor/azalea/azalea-protocol", default-features = false, optional = true }
 # bevy 应用/ecs（azalea 内部依赖，版本须与 azalea 完全一致，否则 ecs 类型不兼容）
-bevy_app = { version = "0.19.0", optional = true }
-bevy_ecs = { version = "0.19.0", default-features = false, optional = true }
+bevy_app = { version = "0.20.1", optional = true }
+bevy_ecs = { version = "0.20.1", default-features = false, optional = true }
 tokio = { version = "1", features = ["full"], optional = true }
 rhai = { version = "1.25.1", features = ["sync", "serde"] }
 

@@ -139,52 +139,94 @@ impl GameTool for BuildTool {
             .and_then(|v| v.as_array())
             .ok_or_else(|| anyhow::anyhow!("缺少 blocks 数组"))?;
         let adapter = self.ctx.adapter.0.clone();
-        let mut results: Vec<String> = Vec::new();
-        for (i, block) in blocks.iter().enumerate() {
-            let x = block
-                .get("x")
-                .and_then(|v| v.as_i64())
-                .ok_or_else(|| anyhow::anyhow!("第{}个方块缺少 x", i + 1))?
-                as i32;
-            let y = block
-                .get("y")
-                .and_then(|v| v.as_i64())
-                .ok_or_else(|| anyhow::anyhow!("第{}个方块缺少 y", i + 1))?
-                as i32;
-            let z = block
-                .get("z")
-                .and_then(|v| v.as_i64())
-                .ok_or_else(|| anyhow::anyhow!("第{}个方块缺少 z", i + 1))?
-                as i32;
-            let block_id = block
-                .get("block")
-                .and_then(|v| v.as_str())
-                .ok_or_else(|| anyhow::anyhow!("第{}个方块缺少 block", i + 1))?;
-            // agent_npc: в клетку будущего блока не идём (бот вставал на место блока и сам себе
-            // мешал); do_place сам подходит на расстояние руки.
-            // 放置方块
+        if blocks.is_empty() {
+            anyhow::bail!("blocks пуст");
+        }
+        // agent_npc: сначала план (порядок, опоры, материалы) — до первого блока.
+        let raw = _exec_action(&adapter, MinecraftAction::PlanBuild { blocks: bp_str.to_string() });
+        let plan: serde_json::Value = raw
+            .find('{')
+            .and_then(|i| serde_json::from_str(&raw[i..]).ok())
+            .ok_or_else(|| anyhow::anyhow!("план не составлен: {raw}"))?;
+        let list = |k: &str| plan.get(k).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let (steps, clear, errors) = (list("steps"), list("clear"), list("errors"));
+        let missing = plan.get("missing").and_then(|v| v.as_object()).cloned().unwrap_or_default();
+        let n_build = steps.iter().filter(|s| s["temp"] != true).count();
+        let n_temp = steps.len() - n_build;
+        let head = format!(
+            "План: {n_build} блоков, временных опор {n_temp}, расчистить {} клеток.",
+            clear.len()
+        );
+        if !errors.is_empty() || !missing.is_empty() {
+            let miss: Vec<String> = missing.iter().map(|(k, v)| format!("{k} ×{v}")).collect();
+            let errs: Vec<String> = errors.iter().filter_map(|e| e.as_str().map(String::from)).collect();
+            return Ok(ToolResult {
+                message: format!(
+                    "{head} Не строю, ничего не поставлено.{}{}",
+                    if miss.is_empty() { String::new() } else { format!(" Не хватает: {}.", miss.join(", ")) },
+                    if errs.is_empty() { String::new() } else { format!(" Проблемы: {}.", errs.join("; ")) }
+                ),
+                is_error: true,
+                images: vec![],
+            });
+        }
+        let xyz = |v: &serde_json::Value| -> (i32, i32, i32) {
+            let g = |k: &str| v.get(k).and_then(|n| n.as_i64()).unwrap_or(0) as i32;
+            (g("x"), g("y"), g("z"))
+        };
+        let mut results: Vec<String> = vec![head];
+        for c in &clear {
+            let (x, y, z) = xyz(c);
+            let r = _exec_action(&adapter, MinecraftAction::MineBlock { x, y, z });
+            if r.starts_with("错误") {
+                results.push(format!("расчистка ({x},{y},{z}) не вышла: {r}"));
+            }
+        }
+        let mut placed = 0usize;
+        let mut temps: Vec<(i32, i32, i32)> = Vec::new();
+        let mut failed = false;
+        for st in &steps {
+            let (x, y, z) = xyz(st);
+            let block_id = st.get("block").and_then(|b| b.as_str()).unwrap_or("").to_string();
+            let temp = st["temp"] == true;
             let place_result = _exec_action(
                 &adapter,
-                MinecraftAction::Place {
-                    item: block_id.to_string(),
-                    x,
-                    y,
-                    z,
-                },
+                MinecraftAction::Place { item: block_id.clone(), x, y, z },
             );
-            // agent_npc: успех — только «Placed … at (x,y,z)» ровно в эту клетку (без переноса
-            // в другое место и без «命令超时»); иначе стоп и честный отчёт.
+            // успех — только «Placed … at (x,y,z)» ровно в эту клетку
             let exact = format!("Placed {block_id} at ({x},{y},{z}).");
             if place_result.starts_with("错误") || !place_result.contains(&exact) || place_result.contains("已自动移到") {
                 results.push(format!(
-                    "第{}个 (place {block_id}) 失败: {place_result}",
-                    i + 1
+                    "{} {block_id} в ({x},{y},{z}) не встал: {}",
+                    if temp { "опора" } else { "блок" },
+                    place_result.chars().take(200).collect::<String>()
                 ));
+                failed = true;
                 break;
             }
-            results.push(format!("第{}个: placed {block_id} @({x},{y},{z})", i + 1));
+            if temp {
+                temps.push((x, y, z));
+            } else {
+                placed += 1;
+            }
         }
-        let failed = results.iter().any(|r| r.contains("失败"));
+        results.push(format!("Поставлено {placed} из {n_build}."));
+        // временные опоры — убрать сверху вниз и подобрать
+        if !temps.is_empty() {
+            let mut left = 0;
+            for &(x, y, z) in temps.iter().rev() {
+                let r = _exec_action(&adapter, MinecraftAction::MineBlock { x, y, z });
+                if r.starts_with("错误") {
+                    left += 1;
+                }
+            }
+            let _ = _exec_action(&adapter, MinecraftAction::Pickup);
+            results.push(if left == 0 {
+                format!("Временные опоры убраны ({}).", temps.len())
+            } else {
+                format!("Временные опоры: не убрано {left} из {}.", temps.len())
+            });
+        }
         Ok(ToolResult {
             message: results.join("\n"),
             is_error: failed,

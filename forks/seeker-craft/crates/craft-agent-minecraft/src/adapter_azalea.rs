@@ -698,6 +698,22 @@ fn mc_to_cmd(mc: MinecraftAction) -> BotCommand {
         MinecraftAction::Gather { item, count } => BotCommand::Gather { item, count },
         MinecraftAction::MakeObsidian { count } => BotCommand::MakeObsidian { count },
         MinecraftAction::Place { item, x, y, z } => BotCommand::Place { item, x, y, z },
+        MinecraftAction::PlanBuild { blocks } => BotCommand::PlanBuild {
+            blocks: serde_json::from_str::<serde_json::Value>(&blocks)
+                .ok()
+                .and_then(|v| v.get("blocks").and_then(|b| b.as_array()).cloned())
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|b| {
+                    Some((
+                        b.get("x")?.as_i64()? as i32,
+                        b.get("y")?.as_i64()? as i32,
+                        b.get("z")?.as_i64()? as i32,
+                        b.get("block")?.as_str()?.to_string(),
+                    ))
+                })
+                .collect(),
+        },
         MinecraftAction::OpenContainer { x, y, z } => BotCommand::OpenContainer { x, y, z },
         MinecraftAction::AutoCraft { item, count } => BotCommand::AutoCraft { item, count },
         MinecraftAction::Enchant { item, level } => BotCommand::Enchant { item, level },

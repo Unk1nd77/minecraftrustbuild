@@ -90,6 +90,10 @@ pub enum BotCommand {
     MakeObsidian {
         count: u32,
     },
+    /// agent_npc: план стройки — см. place::plan_build.
+    PlanBuild {
+        blocks: Vec<(i32, i32, i32, String)>,
+    },
     /// 放置：把手持物品 item 放到世界坐标 (x,y,z) 旁（右键放置）。
     Place {
         item: String,

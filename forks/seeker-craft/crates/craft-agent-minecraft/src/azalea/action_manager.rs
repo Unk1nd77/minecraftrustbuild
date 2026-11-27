@@ -244,6 +244,7 @@ pub fn timeout_ticks(cmd: &BotCommand) -> u64 {
         BotCommand::Gather { .. } => 2400,       // 120s
         BotCommand::MakeObsidian { .. } => 1600, // 80s（含多次放水+等待+挖取）
         // 放置/开容器
+        BotCommand::PlanBuild { .. } => 100, // agent_npc: только чтение мира
         BotCommand::Place { .. } => 600,         // agent_npc: 30s — do_place сам подходит, ждёт предмет в руке, повторяет; 5s не хватало (таймаут, а установка шла в фоне)
         BotCommand::OpenContainer { .. } => 100, // 5s
         // 高层自动合成（采集→合成→放置链）
@@ -298,6 +299,7 @@ pub fn timeout_ticks(cmd: &BotCommand) -> u64 {
 pub fn cmd_signature(cmd: &BotCommand) -> String {
     match cmd {
         BotCommand::Goto { .. } => "goto(#,#,#)".to_string(),
+        BotCommand::PlanBuild { .. } => "plan_build".to_string(),
         // P110：锚点导航签名含锚点名（不同锚点不算重复循环）。
         BotCommand::GotoAnchor { name } => format!("goto_anchor({name})"),
         // P110b：memory 操作签名含动作名。

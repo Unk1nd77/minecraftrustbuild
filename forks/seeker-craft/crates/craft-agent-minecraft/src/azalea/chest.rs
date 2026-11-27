@@ -36,7 +36,7 @@ async fn wait_for_menu(bot: &Client) -> Option<ContainerHandleRef> {
             // 容器打开后，menu 是非 Player 的变体（Generic9x3 / Furnace / ...）
             if let Ok(Some(menu)) = inv.menu() {
                 // Player 菜单表示没打开任何容器（只是自己的背包）
-                if !matches!(menu, azalea::inventory::Menu::Player(_)) {
+                if !matches!(*menu, azalea_inventory::Menu::Player(_)) {
                     return Some(inv);
                 }
             }

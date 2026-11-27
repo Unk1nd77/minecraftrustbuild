@@ -13,7 +13,7 @@
 
 use azalea::BlockPos;
 use azalea::container::ContainerHandleRef;
-use azalea::inventory::operations::{PickupClick, ThrowClick};
+use azalea_inventory::operations::{PickupClick, ThrowClick};
 use azalea::prelude::*;
 use azalea_registry::builtin::ItemKind;
 use std::str::FromStr;
