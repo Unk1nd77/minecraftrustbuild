@@ -2884,6 +2884,61 @@ goto ({},{},{}) 失败——bot 头上有方块（可能在地下）。
                                 let _ = tx.send(view);
                             }
                         }
+                        BotCommand::BuildState { blocks } => {
+                            let blocks: Vec<(BlockPos, String)> = blocks
+                                .into_iter()
+                                .map(|(x, y, z, b)| (BlockPos::new(x, y, z), b))
+                                .collect();
+                            let st = crate::azalea::place::build_state(&bot, &blocks);
+                            if let Some(tx) = &result_tx {
+                                let _ = tx.send(st);
+                            }
+                        }
+                        BotCommand::PlaceExact { item, x, y, z, avoid } => {
+                            let avoid = avoid.into_iter().map(|(x, y, z)| BlockPos::new(x, y, z)).collect();
+                            let fut = crate::azalea::place::place_exact(&bot, &item, BlockPos::new(x, y, z), avoid);
+                            let msg = match tokio::time::timeout(Duration::from_secs(27), fut).await {
+                                Ok(Ok(m)) => format!("Готово: {m}"),
+                                Ok(Err(e)) => format!("Ошибка: {e}"),
+                                Err(_) => {
+                                    bot.force_stop_pathfinding();
+                                    "Ошибка: не уложился в 27 с".to_string()
+                                }
+                            };
+                            if let Some(tx) = &result_tx {
+                                let _ = tx.send(msg);
+                            }
+                        }
+                        BotCommand::FillBucket { fluid } => {
+                            let fut = crate::azalea::place::fill_bucket(&bot, &fluid, None);
+                            let msg = match tokio::time::timeout(Duration::from_secs(42), fut).await {
+                                Ok(Ok(m)) => format!("Готово: {m}"),
+                                Ok(Err(e)) => format!("Ошибка: {e}"),
+                                Err(_) => {
+                                    bot.force_stop_pathfinding();
+                                    "Ошибка: не уложился в 42 с".to_string()
+                                }
+                            };
+                            let _ = evt_tx.send(BotEvent::Chat { content: format!("[ведро] {msg}") });
+                            if let Some(tx) = &result_tx {
+                                let _ = tx.send(msg);
+                            }
+                        }
+                        BotCommand::CastObsidian { x, y, z } => {
+                            let fut = crate::azalea::place::cast_obsidian(&bot, BlockPos::new(x, y, z));
+                            let msg = match tokio::time::timeout(Duration::from_secs(85), fut).await {
+                                Ok(Ok(m)) => format!("Готово: {m}"),
+                                Ok(Err(e)) => format!("Ошибка: {e}"),
+                                Err(_) => {
+                                    bot.force_stop_pathfinding();
+                                    "Ошибка: не уложился в 85 с".to_string()
+                                }
+                            };
+                            let _ = evt_tx.send(BotEvent::Chat { content: format!("[обсидиан] {msg}") });
+                            if let Some(tx) = &result_tx {
+                                let _ = tx.send(msg);
+                            }
+                        }
                         BotCommand::PlanBuild { blocks } => {
                             let blocks = blocks
                                 .into_iter()

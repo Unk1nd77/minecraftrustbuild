@@ -576,8 +576,27 @@ fn build_memory_json(memory: Option<&WorldMemory>, pos: azalea::Vec3) -> Option<
 /// - 中文："失败" / "未持有" / "未知物品" / "无空间" / "不支持的槽位" / "获取背包失败"
 ///
 /// 成功消息（"Successfully" / "Placed" / "Opened" / "已装备" / "已开始" 等）不含这些词。
+/// agent_npc: схема `{"blocks":[{x,y,z,block}]}` → список клеток.
+fn parse_blocks(blocks: &str) -> Vec<(i32, i32, i32, String)> {
+    serde_json::from_str::<serde_json::Value>(blocks)
+        .ok()
+        .and_then(|v| v.get("blocks").and_then(|b| b.as_array()).cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|b| {
+            Some((
+                b.get("x")?.as_i64()? as i32,
+                b.get("y")?.as_i64()? as i32,
+                b.get("z")?.as_i64()? as i32,
+                b.get("block")?.as_str()?.to_string(),
+            ))
+        })
+        .collect()
+}
+
 fn is_failure_detail(msg: &str) -> bool {
-    msg.contains("Failed to ")
+    msg.starts_with("Ошибка")
+        || msg.contains("Failed to ")
         || msg.contains("Could not ")
         || msg.contains(" failed: ")
         || msg.contains("Pickup failed")
@@ -701,22 +720,11 @@ fn mc_to_cmd(mc: MinecraftAction) -> BotCommand {
         MinecraftAction::SiteView { x, y, z, radius, below, above } => {
             BotCommand::SiteView { x, y, z, radius, below, above }
         }
-        MinecraftAction::PlanBuild { blocks } => BotCommand::PlanBuild {
-            blocks: serde_json::from_str::<serde_json::Value>(&blocks)
-                .ok()
-                .and_then(|v| v.get("blocks").and_then(|b| b.as_array()).cloned())
-                .unwrap_or_default()
-                .iter()
-                .filter_map(|b| {
-                    Some((
-                        b.get("x")?.as_i64()? as i32,
-                        b.get("y")?.as_i64()? as i32,
-                        b.get("z")?.as_i64()? as i32,
-                        b.get("block")?.as_str()?.to_string(),
-                    ))
-                })
-                .collect(),
-        },
+        MinecraftAction::PlanBuild { blocks } => BotCommand::PlanBuild { blocks: parse_blocks(&blocks) },
+        MinecraftAction::BuildState { blocks } => BotCommand::BuildState { blocks: parse_blocks(&blocks) },
+        MinecraftAction::PlaceExact { item, x, y, z, avoid } => BotCommand::PlaceExact { item, x, y, z, avoid },
+        MinecraftAction::FillBucket { fluid } => BotCommand::FillBucket { fluid },
+        MinecraftAction::CastObsidian { x, y, z } => BotCommand::CastObsidian { x, y, z },
         MinecraftAction::OpenContainer { x, y, z } => BotCommand::OpenContainer { x, y, z },
         MinecraftAction::AutoCraft { item, count } => BotCommand::AutoCraft { item, count },
         MinecraftAction::Enchant { item, level } => BotCommand::Enchant { item, level },

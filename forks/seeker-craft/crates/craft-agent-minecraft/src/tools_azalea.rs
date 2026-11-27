@@ -99,7 +99,9 @@ pub use tools_movement::{
     SetModeTool, StopFollowTool,
 };
 pub use tools_perceive::{MemoryTool, PerceiveTool, SearchBlockTool, SearchWikiTool, SiteViewTool};
-pub use tools_placement::{BuildBlueprintTool, BuildTool, ListBlueprintsTool, PlaceTool};
+pub use tools_placement::{
+    BuildBlueprintTool, BuildTool, CastObsidianTool, FillBucketTool, ListBlueprintsTool, PlaceTool,
+};
 pub use tools_social::{GiveTool, TradeTool};
 
 /// ── P1.2 工具↔动作映射表（集中登记）──────────────────────────────────────
@@ -509,6 +511,8 @@ pub fn create_mc_azalea_tools_full_with_semantic(
     vec![
         Box::new(PerceiveTool::new(ctx.clone())),
         Box::new(SiteViewTool::new(ctx.clone())),
+        Box::new(FillBucketTool::new(ctx.clone())),
+        Box::new(CastObsidianTool::new(ctx.clone())),
         Box::new(GotoTool::new(ctx.clone())),
         Box::new(MineBelowTool::new(ctx.clone())),
         Box::new(MineAboveTool::new(ctx.clone())),

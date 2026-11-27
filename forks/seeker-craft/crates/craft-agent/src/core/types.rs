@@ -192,6 +192,15 @@ pub enum MinecraftAction {
     PlanBuild { blocks: String },
     /// agent_npc: обзор стройплощадки — карта блоков по слоям вокруг (x,y,z).
     SiteView { x: i32, y: i32, z: i32, radius: i32, below: i32, above: i32 },
+    /// agent_npc: поставить item ровно в (x,y,z) (item "air" — сломать; "water"/"lava" — ведром);
+    /// avoid — клетки, где нельзя стоять (недостроенная схема).
+    PlaceExact { item: String, x: i32, y: i32, z: i32, avoid: Vec<(i32, i32, i32)> },
+    /// agent_npc: состояние стройки по схеме (JSON-список блоков) — что стоит, что нет, опоры.
+    BuildState { blocks: String },
+    /// agent_npc: наполнить пустое ведро водой/лавой из источника рядом.
+    FillBucket { fluid: String },
+    /// agent_npc: отлить обсидиан в клетку (лава + вода сверху-сбоку, воду собрать).
+    CastObsidian { x: i32, y: i32, z: i32 },
     /// 打开容器：打开世界坐标 (x,y,z) 处的容器（工作台/熔炉/箱子等）。
     OpenContainer { x: i32, y: i32, z: i32 },
     /// 高层自动合成（木链）：采集→2×2→放置工作台→开→3×3，一键造木制品（chest 等）。

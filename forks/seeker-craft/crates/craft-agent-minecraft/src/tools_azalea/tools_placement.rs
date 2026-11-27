@@ -107,14 +107,16 @@ impl GameTool for BuildTool {
     }
     fn description(&self) -> &str {
         "按蓝图建造：JSON 格式 {\"blocks\":[{\"x\":10,\"y\":64,\"z\":20,\"block\":\"oak_planks\"}, ...]}。\
-         自动 goto 到每个位置再 place。材料不足时报错。\
+         block 可为 \"water\"/\"lava\"（источник, ставится ведром, последними）。\
+         Сам ломает неверные блоки, ставит снизу вверх, временные опоры убирает; seconds — лимит времени (300).\
          例: build(blueprint=\"{\\\"blocks\\\":[{\\\"x\\\":10,\\\"y\\\":64,\\\"z\\\":20,\\\"block\\\":\\\"oak_planks\\\"}]}\")"
     }
     fn parameters(&self) -> Value {
         serde_json::json!({
             "type": "object",
             "properties": {
-                "blueprint": { "type": "string", "description": "JSON 蓝图，格式 {\"blocks\":[{\"x\":int,\"y\":int,\"z\":int,\"block\":\"id\"}]}" }
+                "blueprint": { "type": "string", "description": "JSON 蓝图，格式 {\"blocks\":[{\"x\":int,\"y\":int,\"z\":int,\"block\":\"id\"}]}" },
+                "seconds": { "type": "integer", "description": "лимит времени, с (по умолчанию 300)" }
             },
             "required": ["blueprint"]
         })
@@ -132,122 +134,261 @@ impl GameTool for BuildTool {
             .get("blueprint")
             .and_then(|v| v.as_str())
             .ok_or_else(|| anyhow::anyhow!("缺少 blueprint"))?;
-        let bp: serde_json::Value =
-            serde_json::from_str(bp_str).map_err(|e| anyhow::anyhow!("JSON 解析失败: {e}"))?;
-        let blocks = bp
-            .get("blocks")
-            .and_then(|v| v.as_array())
-            .ok_or_else(|| anyhow::anyhow!("缺少 blocks 数组"))?;
+        let limit_s = args.get("seconds").and_then(|v| v.as_u64()).unwrap_or(300).clamp(30, 900);
         let adapter = self.ctx.adapter.0.clone();
-        if blocks.is_empty() {
-            anyhow::bail!("blocks пуст");
+        let (message, is_error) = build_loop(&adapter, bp_str, limit_s)?;
+        Ok(ToolResult { message, is_error, images: vec![] })
+    }
+}
+
+
+/// Клетка схемы.
+struct Cell {
+    p: (i32, i32, i32),
+    block: String,
+    /// 0 — твёрдый, 1 — вода, 2 — лава (ставятся последними, лава — самой последней)
+    class: u8,
+}
+
+/// agent_npc: цикл стройки. После каждого шага заново читает мир (BuildState): ломает
+/// неверные блоки, ставит ближайшую готовую клетку (есть опора, под ней нет недостроенного),
+/// при тупике — временная опора столбиком вниз; ≤3 попыток на клетку, общий лимит времени;
+/// в конце убирает опоры. Идеи: Baritone BuilderProcess (только идеи), mineflayer-builder.
+fn build_loop(
+    adapter: &Arc<Mutex<MinecraftAzaleaAdapter>>,
+    bp_str: &str,
+    limit_s: u64,
+) -> anyhow::Result<(String, bool)> {
+    use std::collections::{HashMap, HashSet};
+    let bp: serde_json::Value =
+        serde_json::from_str(bp_str).map_err(|e| anyhow::anyhow!("JSON 解析失败: {e}"))?;
+    let raw = bp
+        .get("blocks")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| anyhow::anyhow!("缺少 blocks 数组"))?;
+    let mut cells: Vec<Cell> = Vec::new();
+    let mut seen = HashSet::new();
+    for b in raw {
+        let g = |k: &str| b.get(k).and_then(|n| n.as_i64()).map(|n| n as i32);
+        let (Some(x), Some(y), Some(z)) = (g("x"), g("y"), g("z")) else { continue };
+        let block = b.get("block").and_then(|v| v.as_str()).unwrap_or("").trim_start_matches("minecraft:").to_string();
+        if block.is_empty() || !seen.insert((x, y, z)) {
+            continue;
         }
-        // agent_npc: сначала план (порядок, опоры, материалы) — до первого блока.
-        let raw = _exec_action(&adapter, MinecraftAction::PlanBuild { blocks: bp_str.to_string() });
-        let plan: serde_json::Value = raw
-            .find('{')
-            .and_then(|i| serde_json::from_str(&raw[i..]).ok())
-            .ok_or_else(|| anyhow::anyhow!("план не составлен: {raw}"))?;
-        let list = |k: &str| plan.get(k).and_then(|v| v.as_array()).cloned().unwrap_or_default();
-        let (steps, clear, errors) = (list("steps"), list("clear"), list("errors"));
+        let class = match block.as_str() {
+            "water" | "water_bucket" => 1,
+            "lava" | "lava_bucket" => 2,
+            _ => 0,
+        };
+        cells.push(Cell { p: (x, y, z), block, class });
+    }
+    if cells.is_empty() {
+        anyhow::bail!("blocks пуст");
+    }
+    let blocks_json = serde_json::json!({
+        "blocks": cells.iter().map(|c| serde_json::json!({"x": c.p.0, "y": c.p.1, "z": c.p.2, "block": c.block})).collect::<Vec<_>>()
+    })
+    .to_string();
+    // предпросмотр: материалы (неверные блоки ломаем сами — «занято» не повод отказать)
+    let plan_raw = _exec_action(adapter, MinecraftAction::PlanBuild { blocks: blocks_json.clone() });
+    if let Some(plan) = plan_raw.find('{').and_then(|i| serde_json::from_str::<Value>(&plan_raw[i..]).ok()) {
         let missing = plan.get("missing").and_then(|v| v.as_object()).cloned().unwrap_or_default();
-        let n_build = steps.iter().filter(|s| s["temp"] != true).count();
-        let n_temp = steps.len() - n_build;
-        let head = format!(
-            "План: {n_build} блоков, временных опор {n_temp}, расчистить {} клеток.",
-            clear.len()
-        );
-        if !errors.is_empty() || !missing.is_empty() {
+        let errs: Vec<String> = plan
+            .get("errors")
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|e| e.as_str().map(String::from))
+            .filter(|e| e.starts_with("неизвестный"))
+            .collect();
+        if !missing.is_empty() || !errs.is_empty() {
             let miss: Vec<String> = missing.iter().map(|(k, v)| format!("{k} ×{v}")).collect();
-            let errs: Vec<String> = errors.iter().filter_map(|e| e.as_str().map(String::from)).collect();
-            return Ok(ToolResult {
-                message: format!(
-                    "{head} Не строю, ничего не поставлено.{}{}",
+            return Ok((
+                format!(
+                    "Не строю, ничего не поставлено.{}{}",
                     if miss.is_empty() { String::new() } else { format!(" Не хватает: {}.", miss.join(", ")) },
                     if errs.is_empty() { String::new() } else { format!(" Проблемы: {}.", errs.join("; ")) }
                 ),
-                is_error: true,
-                images: vec![],
-            });
+                true,
+            ));
         }
-        let xyz = |v: &serde_json::Value| -> (i32, i32, i32) {
-            let g = |k: &str| v.get(k).and_then(|n| n.as_i64()).unwrap_or(0) as i32;
-            (g("x"), g("y"), g("z"))
+    }
+    let read_state = || -> Option<Value> {
+        let r = _exec_action(adapter, MinecraftAction::BuildState { blocks: blocks_json.clone() });
+        r.find('{').and_then(|i| serde_json::from_str::<Value>(&r[i..]).ok())
+    };
+    let place = |item: &str, p: (i32, i32, i32), avoid: Vec<(i32, i32, i32)>| -> Result<(), String> {
+        let r = _exec_action(
+            adapter,
+            MinecraftAction::PlaceExact { item: item.to_string(), x: p.0, y: p.1, z: p.2, avoid },
+        );
+        if r.starts_with("Готово") { Ok(()) } else { Err(r.trim_start_matches("Ошибка: ").to_string()) }
+    };
+    let xyz = |v: &Value| -> Option<(i32, i32, i32)> {
+        let a = v.as_array()?;
+        Some((a.first()?.as_i64()? as i32, a.get(1)?.as_i64()? as i32, a.get(2)?.as_i64()? as i32))
+    };
+    let d2 = |a: (i32, i32, i32), b: (i32, i32, i32)| {
+        (a.0 - b.0).pow(2) + (a.1 - b.1).pow(2) + (a.2 - b.2).pow(2)
+    };
+    let started = std::time::Instant::now();
+    let mut fails: HashMap<usize, (u32, String)> = HashMap::new();
+    let mut temps: Vec<(i32, i32, i32)> = Vec::new();
+    let mut already = 0usize;
+    let mut first = true;
+    let mut stop_reason = String::new();
+    let mut steps = 0u32;
+    loop {
+        if started.elapsed().as_secs() > limit_s {
+            stop_reason = format!("вышло время ({limit_s} с)");
+            break;
+        }
+        steps += 1;
+        if steps > 40 + 6 * cells.len() as u32 {
+            stop_reason = "слишком много шагов".into();
+            break;
+        }
+        let Some(st) = read_state() else {
+            stop_reason = "не прочитал мир".into();
+            break;
         };
-        let mut results: Vec<String> = vec![head];
-        for c in &clear {
-            let (x, y, z) = xyz(c);
-            let r = _exec_action(&adapter, MinecraftAction::MineBlock { x, y, z });
-            if r.starts_with("错误") {
-                results.push(format!("расчистка ({x},{y},{z}) не вышла: {r}"));
-            }
+        let me = st.get("bot").and_then(xyz).unwrap_or((0, 0, 0));
+        let filler = st.get("filler").and_then(|v| v.as_str()).map(String::from);
+        let sts: Vec<Value> = st.get("cells").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let status = |i: usize| sts.get(i).and_then(|c| c["st"].as_str()).unwrap_or("?").to_string();
+        if first {
+            already = (0..cells.len()).filter(|&i| status(i) == "ok").count();
+            first = false;
         }
-        let mut placed = 0usize;
-        let mut temps: Vec<(i32, i32, i32)> = Vec::new();
-        let mut failed = false;
-        // agent_npc: бот не должен вставать внутрь будущей постройки (вставал на клетку пола и
-        // загораживал её). Перед каждым блоком — встать за край постройки, напротив блока.
-        let pts: Vec<(i32, i32, i32)> = steps.iter().map(|s| xyz(s)).collect();
-        let (min_x, max_x) = (pts.iter().map(|p| p.0).min().unwrap_or(0), pts.iter().map(|p| p.0).max().unwrap_or(0));
-        let (min_z, max_z) = (pts.iter().map(|p| p.2).min().unwrap_or(0), pts.iter().map(|p| p.2).max().unwrap_or(0));
-        let base_y = pts.iter().map(|p| p.1).min().unwrap_or(0);
-        for st in &steps {
-            let (x, y, z) = xyz(st);
-            let block_id = st.get("block").and_then(|b| b.as_str()).unwrap_or("").to_string();
-            let temp = st["temp"] == true;
-            let sides = [
-                (x - min_x + 1, (min_x - 1, z)),
-                (max_x - x + 1, (max_x + 1, z)),
-                (z - min_z + 1, (x, min_z - 1)),
-                (max_z - z + 1, (x, max_z + 1)),
-            ];
-            if let Some((_, (sx, sz))) = sides.iter().min_by_key(|s| s.0) {
-                let _ = _exec_action(&adapter, MinecraftAction::Goto { x: *sx, y: base_y, z: *sz });
-            }
-            let place_result = _exec_action(
-                &adapter,
-                MinecraftAction::Place { item: block_id.clone(), x, y, z },
-            );
-            // успех — только «Placed … at (x,y,z)» ровно в эту клетку
-            let exact = format!("Placed {block_id} at ({x},{y},{z}).");
-            if place_result.starts_with("错误") || !place_result.contains(&exact) || place_result.contains("已自动移到") {
-                results.push(format!(
-                    "{} {block_id} в ({x},{y},{z}) не встал: {}",
-                    if temp { "опора" } else { "блок" },
-                    place_result.chars().take(200).collect::<String>()
-                ));
-                failed = true;
-                break;
-            }
-            if temp {
-                temps.push((x, y, z));
-            } else {
-                placed += 1;
-            }
+        let todo: Vec<usize> = (0..cells.len()).filter(|&i| status(i) != "ok").collect();
+        if todo.is_empty() {
+            break;
         }
-        results.push(format!("Поставлено {placed} из {n_build}."));
-        // временные опоры — убрать сверху вниз и подобрать
-        if !temps.is_empty() {
-            let mut left = 0;
-            for &(x, y, z) in temps.iter().rev() {
-                let r = _exec_action(&adapter, MinecraftAction::MineBlock { x, y, z });
-                if r.starts_with("错误") {
-                    left += 1;
+        let todo_pos: HashSet<(i32, i32, i32)> = todo.iter().map(|&i| cells[i].p).collect();
+        let avoid: Vec<(i32, i32, i32)> = todo_pos.iter().copied().collect();
+        let alive = |i: &usize| fails.get(i).map_or(true, |f| f.0 < 3);
+        let fail = |i: usize, why: String, fails: &mut HashMap<usize, (u32, String)>| {
+            let e = fails.entry(i).or_insert((0, String::new()));
+            e.0 += if why.starts_with("нет в инвентаре") { 3 } else { 1 };
+            e.1 = why;
+        };
+        // 1. неверный блок — сломать (под ногами — в последнюю очередь)
+        let under = (me.0, me.1 - 1, me.2);
+        if let Some(&i) = todo
+            .iter()
+            .filter(|i| alive(i) && status(**i) == "wrong")
+            .min_by_key(|&&i| (cells[i].p == under, d2(cells[i].p, me)))
+        {
+            if let Err(e) = place("air", cells[i].p, vec![]) {
+                fail(i, format!("не сломал старый блок: {e}"), &mut fails);
+            }
+            continue;
+        }
+        // 2. готовая клетка: свободна, есть опора, под ней нет недостроенного
+        let solids_left = todo.iter().any(|&i| cells[i].class == 0);
+        let ready = |i: &usize| {
+            let c = &cells[*i];
+            let s = &sts[*i];
+            alive(i)
+                && s["st"] == "free"
+                && s["sup"] == true
+                && !todo_pos.contains(&(c.p.0, c.p.1 - 1, c.p.2))
+                && (c.class == 0 || !solids_left)
+        };
+        if let Some(&i) = todo
+            .iter()
+            .filter(|i| ready(i))
+            .min_by_key(|&&i| (cells[i].class, cells[i].p.1, d2(cells[i].p, me)))
+        {
+            if let Err(e) = place(&cells[i].block, cells[i].p, avoid.clone()) {
+                fail(i, e, &mut fails);
+            }
+            continue;
+        }
+        // 3. тупик: временная опора под нижней клеткой без опоры
+        if let Some(&i) = todo
+            .iter()
+            .filter(|i| alive(i) && cells[**i].class == 0 && sts[**i]["st"] == "free" && sts[**i]["sup"] == false)
+            .min_by_key(|&&i| (cells[i].p.1, d2(cells[i].p, me)))
+        {
+            match (sts[i].get("temp").and_then(xyz), &filler) {
+                (Some(t), Some(f)) => match place(f, t, avoid.clone()) {
+                    Ok(()) => temps.push(t),
+                    Err(e) => fail(i, format!("временная опора в ({},{},{}): {e}", t.0, t.1, t.2), &mut fails),
+                },
+                (None, _) => {
+                    fail(i, "нет опоры, и столбик до земли не поставить (глубже 6)".into(), &mut fails);
+                    fails.get_mut(&i).unwrap().0 = 3;
+                }
+                (_, None) => {
+                    fail(i, "нет опоры, а подпереть нечем (земля/булыжник/доски)".into(), &mut fails);
+                    fails.get_mut(&i).unwrap().0 = 3;
                 }
             }
-            let _ = _exec_action(&adapter, MinecraftAction::Pickup);
-            results.push(if left == 0 {
-                format!("Временные опоры убраны ({}).", temps.len())
-            } else {
-                format!("Временные опоры: не убрано {left} из {}.", temps.len())
-            });
+            continue;
         }
-        Ok(ToolResult {
-            message: results.join("\n"),
-            is_error: failed,
-            images: vec![],
-        })
+        // ничего больше не сделать
+        if todo.iter().any(|i| alive(i)) && todo.iter().any(|&i| cells[i].class > 0) && solids_left {
+            for &i in todo.iter().filter(|&&i| cells[i].class > 0) {
+                fails.entry(i).or_insert((3, "жидкость не лью: рамка не достроена".into()));
+            }
+        }
+        break;
     }
+    // временные опоры — сверху вниз
+    let mut temps_left = 0;
+    if !temps.is_empty() {
+        let mut t = temps.clone();
+        t.sort_by_key(|p| -p.1);
+        for p in t {
+            if place("air", p, vec![]).is_err() {
+                temps_left += 1;
+            }
+        }
+        let _ = _exec_action(adapter, MinecraftAction::Pickup);
+    }
+    // итог по факту
+    let st = read_state();
+    let sts: Vec<Value> = st
+        .as_ref()
+        .and_then(|s| s.get("cells").and_then(|v| v.as_array()).cloned())
+        .unwrap_or_default();
+    let not_ok: Vec<usize> = (0..cells.len())
+        .filter(|&i| sts.get(i).and_then(|c| c["st"].as_str()) != Some("ok"))
+        .collect();
+    let n = cells.len();
+    let ok_n = n - not_ok.len();
+    let mut out = format!("Стройка: на месте {ok_n} из {n}");
+    if already > 0 {
+        out.push_str(&format!(" (уже стояло {already})"));
+    }
+    out.push('.');
+    if !not_ok.is_empty() {
+        out.push_str(&format!(" Не поставлено {}:", not_ok.len()));
+        for &i in not_ok.iter().take(10) {
+            let c = &cells[i];
+            let why = fails
+                .get(&i)
+                .map(|f| f.1.clone())
+                .unwrap_or_else(|| {
+                    if stop_reason.is_empty() { "не дошла очередь".into() } else { stop_reason.clone() }
+                });
+            let why: String = why.chars().take(140).collect();
+            out.push_str(&format!("\n- {} ({},{},{}): {why}", c.block, c.p.0, c.p.1, c.p.2));
+        }
+        if not_ok.len() > 10 {
+            out.push_str(&format!("\n- и ещё {}", not_ok.len() - 10));
+        }
+    }
+    if !temps.is_empty() {
+        out.push_str(&format!(
+            "\nВременных опор: {}, {}.",
+            temps.len(),
+            if temps_left == 0 { "убраны".to_string() } else { format!("не убрано {temps_left}") }
+        ));
+    }
+    Ok((out, !not_ok.is_empty()))
 }
 
 /// 按预定义蓝图名称建造（P2-1）。
@@ -446,5 +587,87 @@ impl GameTool for ListBlueprintsTool {
             is_error: false,
             images: vec![],
         })
+    }
+}
+
+/// agent_npc: наполнить пустое ведро водой или лавой из источника рядом (≤32).
+pub struct FillBucketTool {
+    ctx: Arc<AzaleaToolCtx>,
+}
+impl FillBucketTool {
+    pub fn new(ctx: Arc<AzaleaToolCtx>) -> Self {
+        Self { ctx }
+    }
+}
+impl GameTool for FillBucketTool {
+    fn name(&self) -> &str {
+        "fill_bucket"
+    }
+    fn description(&self) -> &str {
+        "Наполнить пустое ведро (bucket): fluid = \"water\" или \"lava\". Сам находит источник в радиусе 32, подходит, набирает и проверяет."
+    }
+    fn parameters(&self) -> Value {
+        serde_json::json!({
+            "type": "object",
+            "properties": { "fluid": { "type": "string", "enum": ["water", "lava"] } },
+            "required": ["fluid"]
+        })
+    }
+    fn effects(&self) -> ToolEffects {
+        ToolEffects::write()
+    }
+    fn execute(
+        &self,
+        _call_id: &str,
+        args: Value,
+        _on_update: Option<craft_agent::core::tool::ToolUpdateFn>,
+    ) -> anyhow::Result<ToolResult> {
+        let fluid = args.get("fluid").and_then(|v| v.as_str()).unwrap_or("water").to_string();
+        let r = _exec_action(&self.ctx.adapter.0, MinecraftAction::FillBucket { fluid });
+        let ok = r.starts_with("Готово");
+        Ok(ToolResult { message: r, is_error: !ok, images: vec![] })
+    }
+}
+
+/// agent_npc: отлить обсидиан в клетку (лава в клетку, вода уровнем выше рядом, воду собрать).
+pub struct CastObsidianTool {
+    ctx: Arc<AzaleaToolCtx>,
+}
+impl CastObsidianTool {
+    pub fn new(ctx: Arc<AzaleaToolCtx>) -> Self {
+        Self { ctx }
+    }
+}
+impl GameTool for CastObsidianTool {
+    fn name(&self) -> &str {
+        "cast_obsidian"
+    }
+    fn description(&self) -> &str {
+        "Отлить обсидиан прямо в клетку (x,y,z) — для рамки портала, без кирки. Нужны lava_bucket и water_bucket; \
+         у клетки должны быть твёрдые дно и стенки (4 бока), над ней свободно. Лава в клетку, вода рядом уровнем выше, вода собирается обратно."
+    }
+    fn parameters(&self) -> Value {
+        serde_json::json!({
+            "type": "object",
+            "properties": { "x": { "type": "integer" }, "y": { "type": "integer" }, "z": { "type": "integer" } },
+            "required": ["x", "y", "z"]
+        })
+    }
+    fn effects(&self) -> ToolEffects {
+        ToolEffects::write()
+    }
+    fn execute(
+        &self,
+        _call_id: &str,
+        args: Value,
+        _on_update: Option<craft_agent::core::tool::ToolUpdateFn>,
+    ) -> anyhow::Result<ToolResult> {
+        let g = |k: &str| args.get(k).and_then(|v| v.as_i64()).map(|n| n as i32);
+        let (Some(x), Some(y), Some(z)) = (g("x"), g("y"), g("z")) else {
+            anyhow::bail!("нужны x, y, z");
+        };
+        let r = _exec_action(&self.ctx.adapter.0, MinecraftAction::CastObsidian { x, y, z });
+        let ok = r.starts_with("Готово");
+        Ok(ToolResult { message: r, is_error: !ok, images: vec![] })
     }
 }

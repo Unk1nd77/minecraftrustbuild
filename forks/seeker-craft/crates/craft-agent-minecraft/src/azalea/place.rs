@@ -945,6 +945,16 @@ pub async fn plan_build(bot: &Client, blocks: Vec<(BlockPos, String)>) -> String
 
     for (p, block) in &order {
         let id = normalize_item(block);
+        // жидкость — источник, ставится ведром; опоры и расчистку цикл стройки решает сам
+        if let Some(f) = fluid_of(&id) {
+            let bucket = if f == BlockKind::Water { "water_bucket" } else { "lava_bucket" };
+            if !is_source(state_at(bot, *p), f) {
+                steps.push(serde_json::json!({"x": p.x, "y": p.y, "z": p.z, "block": id, "temp": false}));
+                *need.entry(bucket.to_string()).or_default() += 1;
+            }
+            planned.insert(*p);
+            continue;
+        }
         if ItemKind::from_str(&id).is_err() {
             errors.push(format!("неизвестный блок {block} в ({},{},{})", p.x, p.y, p.z));
             continue;
@@ -1120,4 +1130,525 @@ pub fn site_view(bot: &Client, center: BlockPos, radius: i32, below: i32, above:
     let parts: Vec<String> = legend.iter().map(|(n, c)| format!("{c}={n}")).collect();
     out.push_str(&parts.join(", "));
     out
+}
+
+// ── agent_npc: точная установка (стройка по схеме) ─────────────────────────────
+//
+// `place_exact` ставит ровно в клетку: без переноса «рядом» и без автоподсыпки (это делает
+// цикл стройки сам, видя всю схему). Где стоять — `PlaceGoal` (не в клетке, не в ещё не
+// построенных клетках, грань опоры видна лучом с глаз). Клик — по видимой грани опоры
+// (`block_interact_face`), жидкость — ведром (пакет UseItem по взгляду на ту же грань).
+// Идеи: mineflayer-builder / GoalPlaceBlock (MIT), Mindcraft placeBlock (MIT), Baritone (идеи).
+
+use azalea::core::direction::Direction;
+use azalea::pathfinder::PathfinderOpts;
+use azalea::pathfinder::goals::{FluidReachGoal, PlaceGoal, ReachBlockPosGoal};
+use std::collections::HashSet;
+
+/// Жидкость в схеме: "water"/"lava" (или ведро с ней).
+pub fn fluid_of(item: &str) -> Option<BlockKind> {
+    match item.trim_start_matches("minecraft:") {
+        "water" | "water_bucket" => Some(BlockKind::Water),
+        "lava" | "lava_bucket" => Some(BlockKind::Lava),
+        _ => None,
+    }
+}
+
+fn state_at(bot: &Client, pos: BlockPos) -> Option<azalea::block::BlockState> {
+    let world = bot.world().ok()?;
+    let w = world.read();
+    w.get_block_state(pos)
+}
+
+fn name_of(st: Option<azalea::block::BlockState>) -> String {
+    match st {
+        None => "unloaded".into(),
+        Some(s) if s.is_air() => "air".into(),
+        Some(s) => {
+            let k: BlockKind = s.into();
+            k.to_str().trim_start_matches("minecraft:").to_string()
+        }
+    }
+}
+
+fn is_fluid_name(n: &str) -> bool {
+    matches!(n, "water" | "lava" | "bubble_column")
+}
+
+/// Источник жидкости `kind` (уровень 0).
+fn is_source(st: Option<azalea::block::BlockState>, kind: BlockKind) -> bool {
+    let Some(s) = st else { return false };
+    let k: BlockKind = s.into();
+    k == kind && azalea::block::fluid_state::FluidState::from(s).amount == 8
+}
+
+/// Клетку можно занять: воздух, трава/снег/цветы, жидкость.
+fn is_free_name(n: &str) -> bool {
+    n == "air" || n == "cave_air" || is_replaceable_name(n) || is_fluid_name(n)
+}
+
+/// Годится опорой для клика: твёрдый блок, не растение, не жидкость, не «открывашка».
+fn is_support_state(st: Option<azalea::block::BlockState>) -> bool {
+    let Some(s) = st else { return false };
+    if s.is_air() {
+        return false;
+    }
+    let k: BlockKind = s.into();
+    let n = k.to_str().trim_start_matches("minecraft:");
+    !(is_free_name(n) || is_container_block(k) || n.ends_with("_door") || n.ends_with("_trapdoor")
+        || n.ends_with("_button") || n.ends_with("_fence_gate") || n == "lever" || n.ends_with("_bed")
+        || n.ends_with("_sign") || n == "torch" || n == "wall_torch" || n == "ladder")
+}
+
+/// Совпадает ли мир со схемой: dirt≈grass_block; жидкость — только источник; воздух — и
+/// трава/снег. Свойства блоков пока не сравниваем.
+pub fn cell_matches(st: Option<azalea::block::BlockState>, want: &str) -> bool {
+    let want = normalize_item(want);
+    let want = want.trim_start_matches("minecraft:");
+    if let Some(f) = fluid_of(want) {
+        return is_source(st, f);
+    }
+    let now = name_of(st);
+    if want == "air" {
+        return now == "air" || now == "cave_air" || is_replaceable_name(&now);
+    }
+    now == want
+        || (want == "dirt" && now == "grass_block")
+        || (want == "grass_block" && now == "dirt")
+}
+
+/// Опоры клетки: (сосед, его грань к клетке) — низ, бока, верх.
+fn support_faces(bot: &Client, pos: BlockPos) -> Vec<(BlockPos, Direction)> {
+    let mut out = Vec::new();
+    for d in [
+        Direction::Down,
+        Direction::North,
+        Direction::South,
+        Direction::West,
+        Direction::East,
+        Direction::Up,
+    ] {
+        let r = pos.offset_with_direction(d);
+        if is_support_state(state_at(bot, r)) {
+            out.push((r, d.opposite()));
+        }
+    }
+    out
+}
+
+fn feet(bot: &Client) -> Option<BlockPos> {
+    bot.position()
+        .ok()
+        .map(|p| BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32))
+}
+
+/// Тело бота (0.6×1.8) задевает клетку?
+fn body_hits(bot: &Client, pos: BlockPos) -> bool {
+    let Ok(p) = bot.position() else { return false };
+    let (x0, y0, z0) = (pos.x as f64, pos.y as f64, pos.z as f64);
+    p.x + 0.3 > x0 && p.x - 0.3 < x0 + 1.0 && p.z + 0.3 > z0 && p.z - 0.3 < z0 + 1.0
+        && p.y + 1.8 > y0 && p.y < y0 + 1.0
+}
+
+/// Взять предмет в руку (из хотбара или рюкзака; хотбар полон — обмен с первой ячейкой).
+async fn hold(bot: &Client, kind: ItemKind) -> Result<(), String> {
+    if bot.get_held_item().is_ok_and(|s| !s.is_empty() && s.kind() == kind) {
+        return Ok(());
+    }
+    let have = bot
+        .get_inventory()
+        .ok()
+        .map(|inv| count_item_in_inventory(&inv, kind))
+        .unwrap_or(0);
+    if have == 0 {
+        return Err(format!("нет в инвентаре: {}", kind.to_str().trim_start_matches("minecraft:")));
+    }
+    if crate::azalea::force_hold_in_hotbar(bot, kind).await.is_ok() {
+        return Ok(());
+    }
+    let inv = bot.get_inventory().map_err(|e| format!("инвентарь: {e:?}"))?;
+    let menu = inv.menu().ok().flatten().ok_or("инвентарь: нет меню")?;
+    let hb = *menu.hotbar_slots_range().start();
+    let src = find_item_slot_in_main_inventory(&inv, kind).ok_or("предмет не найден в рюкзаке")?;
+    inv.left_click(src);
+    sleep(Duration::from_millis(150)).await;
+    drop(inv);
+    let inv = bot.get_inventory().map_err(|e| format!("инвентарь: {e:?}"))?;
+    inv.left_click(hb);
+    sleep(Duration::from_millis(150)).await;
+    drop(inv);
+    let inv = bot.get_inventory().map_err(|e| format!("инвентарь: {e:?}"))?;
+    inv.left_click(src);
+    sleep(Duration::from_millis(200)).await;
+    drop(inv);
+    bot.set_selected_hotbar_slot(0);
+    if crate::azalea::wait_for_held_item(bot, kind, 1500).await {
+        Ok(())
+    } else {
+        Err(format!("не взял в руку {}", kind.to_str()))
+    }
+}
+
+fn chunks(bot: &Client) -> Option<azalea_world::ChunkStorage> {
+    Some(bot.world().ok()?.read().chunks.clone())
+}
+
+async fn goto_goal(bot: &Client, goal: impl azalea::pathfinder::goals::Goal + 'static, secs: u64) {
+    let fut = bot.goto_with_opts(goal, PathfinderOpts::new().allow_mining(false));
+    if tokio::time::timeout(Duration::from_secs(secs), fut).await.is_err() {
+        bot.force_stop_pathfinding();
+    }
+    sleep(Duration::from_millis(250)).await; // остановиться
+}
+
+/// Сломать блок ровно в `pos` (подойти, кирка для твёрдого). true — клетка стала свободной.
+pub async fn mine_cell(bot: &Client, pos: BlockPos) -> bool {
+    let free = |bot: &Client| is_free_name(&name_of(state_at(bot, pos)));
+    if free(bot) {
+        return true;
+    }
+    let eye_far = bot
+        .position()
+        .map(|p| {
+            let c = pos.center();
+            ((p.x - c.x).powi(2) + (p.y + 1.62 - c.y).powi(2) + (p.z - c.z).powi(2)).sqrt() > 4.2
+        })
+        .unwrap_or(true);
+    if eye_far && let Some(ch) = chunks(bot) {
+        goto_goal(bot, ReachBlockPosGoal::new(pos, ch), 8).await;
+    }
+    if let Some(st) = state_at(bot, pos)
+        && crate::azalea::inventory::is_hard_block(st)
+    {
+        let _ = crate::azalea::inventory::auto_equip_best_pickaxe(bot).await;
+    }
+    bot.look_at(pos.center());
+    sleep(Duration::from_millis(100)).await;
+    for i in 0..60 {
+        if free(bot) {
+            return true;
+        }
+        if i % 5 == 0 && !bot.is_mining() {
+            bot.start_mining(pos);
+        }
+        sleep(Duration::from_millis(200)).await;
+    }
+    free(bot)
+}
+
+/// Горючее рядом с клеткой (лава поджигает): первое найденное.
+pub fn flammable_near(bot: &Client, pos: BlockPos, r: i32) -> Option<(BlockPos, String)> {
+    for dx in -r..=r {
+        for dy in -1..=r {
+            for dz in -r..=r {
+                let p = BlockPos::new(pos.x + dx, pos.y + dy, pos.z + dz);
+                let n = name_of(state_at(bot, p));
+                let burns = n.ends_with("_log") || n.ends_with("_planks") || n.ends_with("_leaves")
+                    || n.ends_with("_wood") || n.ends_with("_wool") || n.ends_with("_fence")
+                    || n.ends_with("_stairs") && n.contains("oak")
+                    || matches!(n.as_str(), "hay_block" | "bookshelf" | "tnt" | "coal_block" | "crafting_table" | "chest" | "barrel");
+                if burns {
+                    return Some((p, n));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Поставить `item` ровно в `pos` (item "air" — сломать то, что там стоит). `avoid` — клетки,
+/// где нельзя стоять (ещё не построенная схема). Ok — короткий отчёт, Err — причина.
+pub async fn place_exact(
+    bot: &Client,
+    item: &str,
+    pos: BlockPos,
+    avoid: HashSet<BlockPos>,
+) -> Result<String, String> {
+    let at = |p: BlockPos| format!("({},{},{})", p.x, p.y, p.z);
+    let item_n = normalize_item(item);
+    let item_n = item_n.trim_start_matches("minecraft:").to_string();
+    if item_n == "air" {
+        return if mine_cell(bot, pos).await {
+            Ok(format!("убрал блок в {}", at(pos)))
+        } else {
+            Err(format!("не сломал {} в {}", name_of(state_at(bot, pos)), at(pos)))
+        };
+    }
+    let fluid = fluid_of(&item_n);
+    let use_kind = match fluid {
+        Some(BlockKind::Water) => ItemKind::WaterBucket,
+        Some(_) => ItemKind::LavaBucket,
+        None => ItemKind::from_str(&item_n).map_err(|_| format!("неизвестный предмет {item}"))?,
+    };
+    let want_block = match fluid {
+        Some(f) => Some(f),
+        None => item_to_block_kind(&item_n),
+    };
+    if cell_matches(state_at(bot, pos), &item_n) {
+        return Ok(format!("{item_n} уже стоит в {}", at(pos)));
+    }
+    if bot.get_inventory().ok().map(|inv| count_item_in_inventory(&inv, use_kind)).unwrap_or(0) == 0 {
+        return Err(format!("нет в инвентаре: {}", use_kind.to_str().trim_start_matches("minecraft:")));
+    }
+    // 1. клетка: трава/снег — сломать (луч к опоре цепляется за их контур); чужой блок — отказ
+    let now = name_of(state_at(bot, pos));
+    if is_replaceable_name(&now) && !is_fluid_name(&now) {
+        if !mine_cell(bot, pos).await {
+            return Err(format!("не расчистил {now} в {}", at(pos)));
+        }
+    } else if !is_free_name(&now) {
+        return Err(format!("клетка {} занята: {now}", at(pos)));
+    }
+    if fluid == Some(BlockKind::Lava)
+        && let Some((p, n)) = flammable_near(bot, pos, 2)
+    {
+        return Err(format!("рядом с лавой горючее: {n} в {}", at(p)));
+    }
+    // 2. опоры и где стоять
+    let faces = support_faces(bot, pos);
+    if faces.is_empty() {
+        return Err(format!("нет опоры у {}", at(pos)));
+    }
+    let ch = chunks(bot).ok_or("мир не загружен")?;
+    let mut avoid = avoid;
+    avoid.remove(&pos);
+    let goal = PlaceGoal::new(pos, faces.clone(), avoid.clone(), ch.clone());
+    let ok_here = feet(bot).is_some_and(|f| azalea::pathfinder::goals::Goal::success(&goal, f));
+    if !ok_here {
+        goto_goal(bot, goal, 10).await;
+    }
+    if body_hits(bot, pos) {
+        return Err(format!("стою в клетке {}", at(pos)));
+    }
+    // 3. видимая грань — с настоящих глаз
+    let eye = bot.position().map(|p| azalea::Vec3::new(p.x, p.y + 1.62, p.z)).map_err(|e| format!("{e:?}"))?;
+    let goal = PlaceGoal::new(pos, faces, avoid, ch);
+    let Some((support, face, hit)) = goal.visible_from(eye) else {
+        return Err(format!("не видно ни одной грани опоры у {} (не дошёл)", at(pos)));
+    };
+    // 4. в руку, взгляд, клик
+    hold(bot, use_kind).await?;
+    bot.look_at(hit);
+    sleep(Duration::from_millis(150)).await;
+    match fluid {
+        Some(_) => bot.use_item_air(),
+        None => bot.block_interact_face(support, face, hit),
+    }
+    // 5. проверка
+    for _ in 0..25 {
+        sleep(Duration::from_millis(100)).await;
+        let st = state_at(bot, pos);
+        let ok = match (fluid, want_block) {
+            (Some(f), _) => is_source(st, f),
+            (None, Some(k)) => st.is_some_and(|s| BlockKind::from(s) == k),
+            (None, None) => cell_matches(st, &item_n),
+        };
+        if ok {
+            return Ok(format!("поставил {item_n} в {}", at(pos)));
+        }
+    }
+    Err(format!(
+        "клик по {} грань {:?} — в {} теперь {}",
+        at(support),
+        face,
+        at(pos),
+        name_of(state_at(bot, pos))
+    ))
+}
+
+/// Состояние стройки по схеме: для каждой клетки — ok / free / wrong, есть ли опора, куда
+/// ставить временную опору; плюс где бот и чем подпирать.
+pub fn build_state(bot: &Client, blocks: &[(BlockPos, String)]) -> String {
+    let targets: HashSet<BlockPos> = blocks.iter().map(|(p, _)| *p).collect();
+    let mut cells = Vec::new();
+    let mut need: std::collections::BTreeMap<String, u32> = Default::default();
+    for (i, (p, b)) in blocks.iter().enumerate() {
+        let st = state_at(bot, *p);
+        let now = name_of(st);
+        let ok = cell_matches(st, b);
+        let free = !ok && is_free_name(&now);
+        if !ok {
+            *need.entry(normalize_item(b)).or_default() += 1;
+        }
+        let sup = !support_faces(bot, *p).is_empty();
+        let mut temp = serde_json::Value::Null;
+        if free && !sup {
+            // столбик вниз: первая свободная клетка, у которой снизу опора
+            let mut c = p.down(1);
+            for _ in 0..6 {
+                if targets.contains(&c) || !is_free_name(&name_of(state_at(bot, c))) {
+                    break;
+                }
+                if is_support_state(state_at(bot, c.down(1))) {
+                    temp = serde_json::json!([c.x, c.y, c.z]);
+                    break;
+                }
+                c = c.down(1);
+            }
+        }
+        cells.push(serde_json::json!({
+            "i": i, "st": if ok { "ok" } else if free { "free" } else { "wrong" },
+            "now": now, "sup": sup, "temp": temp,
+        }));
+    }
+    let mut filler = serde_json::Value::Null;
+    if let Ok(inv) = bot.get_inventory() {
+        for cand in ["dirt", "cobblestone", "cobbled_deepslate", "netherrack", "oak_planks", "birch_planks", "spruce_planks"] {
+            if let Ok(k) = ItemKind::from_str(cand)
+                && count_item_in_inventory(&inv, k) > need.get(cand).copied().unwrap_or(0)
+            {
+                filler = serde_json::Value::String(cand.to_string());
+                break;
+            }
+        }
+    }
+    let f = feet(bot).map(|f| serde_json::json!([f.x, f.y, f.z])).unwrap_or_default();
+    serde_json::json!({ "bot": f, "filler": filler, "cells": cells }).to_string()
+}
+
+/// Ближайший источник жидкости `kind` в радиусе r (по горизонтали; ±8 по высоте).
+fn find_source(bot: &Client, kind: BlockKind, r: i32, skip: &HashSet<BlockPos>) -> Vec<BlockPos> {
+    let Some(me) = feet(bot) else { return vec![] };
+    let Ok(world) = bot.world() else { return vec![] };
+    let w = world.read();
+    let mut found = Vec::new();
+    for dx in -r..=r {
+        for dz in -r..=r {
+            for dy in -8..=8 {
+                let p = BlockPos::new(me.x + dx, me.y + dy, me.z + dz);
+                if skip.contains(&p) {
+                    continue;
+                }
+                if is_source(w.get_block_state(p), kind) {
+                    found.push(p);
+                }
+            }
+        }
+    }
+    found.sort_by_key(|p| p.distance_squared_to(me));
+    found
+}
+
+/// Наполнить пустое ведро из источника (`pos`, иначе ближайший в радиусе 32). Ok — где взял.
+pub async fn fill_bucket(bot: &Client, fluid: &str, pos: Option<BlockPos>) -> Result<String, String> {
+    let kind = fluid_of(fluid).ok_or_else(|| format!("жидкость {fluid}? нужна water или lava"))?;
+    let full = if kind == BlockKind::Water { ItemKind::WaterBucket } else { ItemKind::LavaBucket };
+    let count = |bot: &Client, k: ItemKind| {
+        bot.get_inventory().ok().map(|inv| count_item_in_inventory(&inv, k)).unwrap_or(0)
+    };
+    if count(bot, ItemKind::Bucket) == 0 {
+        return Err("нет пустого ведра (bucket)".into());
+    }
+    let sources = match pos {
+        Some(p) => vec![p],
+        None => find_source(bot, kind, 32, &HashSet::new()),
+    };
+    if sources.is_empty() {
+        return Err(format!("рядом (32) нет источника {}", fluid));
+    }
+    let before = count(bot, full);
+    let mut last = String::new();
+    for src in sources.into_iter().take(3) {
+        let at = format!("({},{},{})", src.x, src.y, src.z);
+        let ch = chunks(bot).ok_or("мир не загружен")?;
+        let eye_ok = |bot: &Client, ch: &azalea_world::ChunkStorage| {
+            bot.position()
+                .map(|p| azalea::pathfinder::goals::fluid_hit(azalea::Vec3::new(p.x, p.y + 1.62, p.z), src, 4.5, ch))
+                .unwrap_or(false)
+        };
+        if !eye_ok(bot, &ch) {
+            goto_goal(bot, FluidReachGoal { pos: src, reach: 4.5, chunk_storage: ch.clone() }, 15).await;
+        }
+        if !eye_ok(bot, &ch) {
+            last = format!("не подошёл к источнику {at}");
+            continue;
+        }
+        hold(bot, ItemKind::Bucket).await?;
+        bot.look_at(src.center());
+        sleep(Duration::from_millis(150)).await;
+        bot.use_item_air();
+        for _ in 0..20 {
+            sleep(Duration::from_millis(100)).await;
+            if count(bot, full) > before {
+                return Ok(format!("набрал {} из {at}", full.to_str().trim_start_matches("minecraft:")));
+            }
+        }
+        last = format!("ведро не наполнилось у {at}");
+    }
+    Err(last)
+}
+
+/// Отлить обсидиан в клетку `t`: лава в t, вода уровнем выше рядом, воду собрать обратно.
+pub async fn cast_obsidian(bot: &Client, t: BlockPos) -> Result<String, String> {
+    let at = |p: BlockPos| format!("({},{},{})", p.x, p.y, p.z);
+    if name_of(state_at(bot, t)) == "obsidian" {
+        return Ok(format!("в {} уже обсидиан", at(t)));
+    }
+    let count = |bot: &Client, k: ItemKind| {
+        bot.get_inventory().ok().map(|inv| count_item_in_inventory(&inv, k)).unwrap_or(0)
+    };
+    let mut miss = Vec::new();
+    if count(bot, ItemKind::LavaBucket) == 0 && !is_source(state_at(bot, t), BlockKind::Lava) {
+        miss.push("lava_bucket");
+    }
+    if count(bot, ItemKind::WaterBucket) == 0 {
+        miss.push("water_bucket");
+    }
+    if !miss.is_empty() {
+        return Err(format!("не хватает: {}", miss.join(", ")));
+    }
+    // дно и стенки — твёрдые, иначе лава растечётся
+    let walls: Vec<BlockPos> = [Direction::Down, Direction::North, Direction::South, Direction::West, Direction::East]
+        .into_iter()
+        .map(|d| t.offset_with_direction(d))
+        .filter(|p| !is_support_state(state_at(bot, *p)))
+        .collect();
+    if !walls.is_empty() {
+        let l: Vec<String> = walls.iter().map(|p| at(*p)).collect();
+        return Err(format!("у {} нет твёрдых дна/стенок: {}", at(t), l.join(" ")));
+    }
+    let up = t.up(1);
+    if !is_free_name(&name_of(state_at(bot, up))) {
+        return Err(format!("над {} занято: {}", at(t), name_of(state_at(bot, up))));
+    }
+    // W — сосед клетки над t, свободный, со стенкой t под собой
+    let w = Direction::HORIZONTAL
+        .into_iter()
+        .map(|d| up.offset_with_direction(d))
+        .find(|p| name_of(state_at(bot, *p)) == "air" && is_support_state(state_at(bot, p.down(1))))
+        .ok_or_else(|| format!("рядом над {} нет места для воды", at(t)))?;
+    let mut avoid: HashSet<BlockPos> = [t, up, w].into_iter().collect();
+    // бот не ниже уровня лавы: клетки ниже t тоже запретны рядом
+    for dx in -3..=3 {
+        for dz in -3..=3 {
+            avoid.insert(BlockPos::new(t.x + dx, t.y - 1, t.z + dz));
+        }
+    }
+    if !is_source(state_at(bot, t), BlockKind::Lava) {
+        place_exact(bot, "lava", t, avoid.clone()).await.map_err(|e| format!("лава: {e}"))?;
+    }
+    place_exact(bot, "water", w, avoid.clone()).await.map_err(|e| format!("вода: {e}"))?;
+    let mut done = false;
+    for _ in 0..40 {
+        sleep(Duration::from_millis(100)).await;
+        if name_of(state_at(bot, t)) == "obsidian" {
+            done = true;
+            break;
+        }
+    }
+    // собрать воду обратно
+    let back = fill_bucket(bot, "water", Some(w)).await;
+    let now = name_of(state_at(bot, t));
+    if done || now == "obsidian" {
+        Ok(format!(
+            "обсидиан в {}{}",
+            at(t),
+            match back {
+                Ok(_) => String::new(),
+                Err(e) => format!("; воду из {} не собрал: {e}", at(w)),
+            }
+        ))
+    } else {
+        Err(format!("в {} не обсидиан, а {now}", at(t)))
+    }
 }

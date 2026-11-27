@@ -96,6 +96,14 @@ pub enum BotCommand {
     PlanBuild {
         blocks: Vec<(i32, i32, i32, String)>,
     },
+    /// agent_npc: точная установка — см. place::place_exact.
+    PlaceExact { item: String, x: i32, y: i32, z: i32, avoid: Vec<(i32, i32, i32)> },
+    /// agent_npc: состояние стройки — см. place::build_state.
+    BuildState { blocks: Vec<(i32, i32, i32, String)> },
+    /// agent_npc: наполнить ведро — см. place::fill_bucket.
+    FillBucket { fluid: String },
+    /// agent_npc: обсидиан в клетку — см. place::cast_obsidian.
+    CastObsidian { x: i32, y: i32, z: i32 },
     /// 放置：把手持物品 item 放到世界坐标 (x,y,z) 旁（右键放置）。
     Place {
         item: String,

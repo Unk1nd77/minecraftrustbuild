@@ -246,6 +246,10 @@ pub fn timeout_ticks(cmd: &BotCommand) -> u64 {
         // 放置/开容器
         BotCommand::PlanBuild { .. } => 100, // agent_npc: только чтение мира
         BotCommand::SiteView { .. } => 100,
+        BotCommand::BuildState { .. } => 100,
+        BotCommand::PlaceExact { .. } => 600, // 30s: подойти (≤10s) + расчистка + клик + проверка
+        BotCommand::FillBucket { .. } => 900, // 45s: до 3 источников
+        BotCommand::CastObsidian { .. } => 1800, // 90s: лава, вода, ожидание, сбор воды
         BotCommand::Place { .. } => 600,         // agent_npc: 30s — do_place сам подходит, ждёт предмет в руке, повторяет; 5s не хватало (таймаут, а установка шла в фоне)
         BotCommand::OpenContainer { .. } => 100, // 5s
         // 高层自动合成（采集→合成→放置链）
@@ -302,6 +306,10 @@ pub fn cmd_signature(cmd: &BotCommand) -> String {
         BotCommand::Goto { .. } => "goto(#,#,#)".to_string(),
         BotCommand::PlanBuild { .. } => "plan_build".to_string(),
         BotCommand::SiteView { .. } => "site_view".to_string(),
+        BotCommand::BuildState { .. } => "build_state".to_string(),
+        BotCommand::PlaceExact { item, .. } => format!("place_exact({item},#,#,#)"),
+        BotCommand::FillBucket { fluid } => format!("fill_bucket({fluid})"),
+        BotCommand::CastObsidian { .. } => "cast_obsidian(#,#,#)".to_string(),
         // P110：锚点导航签名含锚点名（不同锚点不算重复循环）。
         BotCommand::GotoAnchor { name } => format!("goto_anchor({name})"),
         // P110b：memory 操作签名含动作名。
