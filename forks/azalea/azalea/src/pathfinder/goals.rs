@@ -474,3 +474,22 @@ pub fn fluid_hit(eye: Vec3, pos: BlockPos, reach: f64, chunks: &ChunkStorage) ->
     );
     !hit.miss && hit.block_pos == pos
 }
+
+/// agent_npc: подойти ломать блок `target`: в радиусе `radius` от его центра, но не стоять на нём
+/// и не над ним (иначе бот проваливается в сломанную клетку — у генератора туда течёт лава).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MineGoal {
+    pub target: BlockPos,
+    pub radius: f32,
+}
+impl Goal for MineGoal {
+    fn heuristic(&self, n: BlockPos) -> f32 {
+        RadiusGoal { pos: self.target.center(), radius: self.radius }.heuristic(n)
+    }
+    fn success(&self, n: BlockPos) -> bool {
+        if n.x == self.target.x && n.z == self.target.z && n.y >= self.target.y - 1 {
+            return false; // в клетке, на ней или над ней
+        }
+        RadiusGoal { pos: self.target.center(), radius: self.radius }.success(n)
+    }
+}
