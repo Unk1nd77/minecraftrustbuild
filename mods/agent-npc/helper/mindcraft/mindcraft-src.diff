@@ -1,3 +1,242 @@
+diff --git a/settings.js b/settings.js
+index 2ea4dee..8bbcad6 100644
+--- a/settings.js
++++ b/settings.js
+@@ -1,16 +1,16 @@
+ const settings = {
+-    "minecraft_version": "auto", // or specific version like "1.21.6"
++    "minecraft_version": "1.21.11", // or specific version like "1.21.6"
+     "host": "127.0.0.1", // or "localhost", "your.ip.address.here"
+-    "port": 55916, // set to -1 to automatically scan for open ports
++    "port": 25568, // set to -1 to automatically scan for open ports
+     "auth": "offline", // or "microsoft"
+ 
+     // the mindserver manages all agents and hosts the UI
+-    "mindserver_port": 8080,
+-    "auto_open_ui": true, // opens UI in browser on startup
++    "mindserver_port": 8091,
++    "auto_open_ui": false, // opens UI in browser on startup
+     
+     "base_profile": "assistant", // survival, assistant, creative, or god_mode
+     "profiles": [
+-        "./andy.json",
++        "./profiles/aleks.json",
+         // "./profiles/gpt.json",
+         // "./profiles/claude.json",
+         // "./profiles/gemini.json",
+@@ -27,8 +27,8 @@ const settings = {
+     ],
+ 
+     "load_memory": false, // load memory from previous session
+-    "init_message": "Respond with hello world and your name", // sends to all on spawn
+-    "only_chat_with": [], // users that the bots listen to and send general messages to. if empty it will chat publicly
++    "init_message": "Коротко поздоровайся по-русски", // sends to all on spawn
++    "only_chat_with": ["Unk1nd77"], // users that the bots listen to and send general messages to. if empty it will chat publicly
+ 
+     "speak": false,
+     // allows all bots to speak through text-to-speech. 
+@@ -42,7 +42,7 @@ const settings = {
+ 
+     "allow_insecure_coding": false, // allows newAction command and model can write/run code on your computer. enable at own risk
+     "allow_vision": false, // allows vision model to interpret screenshots as inputs
+-    "blocked_actions" : ["!checkBlueprint", "!checkBlueprintLevel", "!getBlueprint", "!getBlueprintLevel"] , // commands to disable and remove from docs. Ex: ["!setMode"]
++    "blocked_actions" : ["!newAction", "!checkBlueprint", "!checkBlueprintLevel", "!getBlueprint", "!getBlueprintLevel"] , // commands to disable and remove from docs. Ex: ["!setMode"]
+     "code_timeout_mins": -1, // minutes code is allowed to run. -1 for no timeout
+     "relevant_docs_count": 5, // number of relevant code function docs to select for prompting. -1 for all
+ 
+diff --git a/src/agent/agent.js b/src/agent/agent.js
+index 5f5bf31..28a7a1c 100644
+--- a/src/agent/agent.js
++++ b/src/agent/agent.js
+@@ -283,7 +283,13 @@ export class Agent {
+                     this.history.add(source, message);
+                 }
+                 let execute_res = await executeCommand(this, message);
+-                if (execute_res) 
++                // agent_npc: длинный ответ (карта !lookAround и т. п.) в чат не шлём — сервер кикает за спам;
++                // кладём его в историю модели, игроку — короткая пометка.
++                if (execute_res && (execute_res.length > 400 || execute_res.split('\n').length > 6)) {
++                    this.history.add('system', execute_res);
++                    this.routeResponse(source, `(${user_command_name.substring(1)}: long result, given to the model)`);
++                }
++                else if (execute_res)
+                     this.routeResponse(source, execute_res);
+                 return true;
+             }
+diff --git a/src/agent/commands/actions.js b/src/agent/commands/actions.js
+index 07a0c5d..5947d9d 100644
+--- a/src/agent/commands/actions.js
++++ b/src/agent/commands/actions.js
+@@ -307,6 +307,19 @@ export const actionsList = [
+             await skills.placeBlock(agent.bot, type, pos.x, pos.y, pos.z);
+         })
+     },
++    {
++        name: '!placeAt',
++        description: 'Place a block, or pour a water/lava bucket, into the exact cell x,y,z while standing where you are (the cell must be within 4.5 blocks and have a solid neighbour you can see). Does not walk to the cell. Use !lookAround first to choose the cell. Item can be a block name, water_bucket or lava_bucket.',
++        params: {
++            'item': { type: 'BlockOrItemName', description: 'The block, water_bucket or lava_bucket.' },
++            'x': { type: 'int', description: 'The x coordinate of the cell.', domain: [-Infinity, Infinity] },
++            'y': { type: 'int', description: 'The y coordinate of the cell.', domain: [-64, 320] },
++            'z': { type: 'int', description: 'The z coordinate of the cell.', domain: [-Infinity, Infinity] }
++        },
++        perform: runAsAction(async (agent, item, x, y, z) => {
++            await skills.placeAt(agent.bot, item, x, y, z);
++        })
++    },
+     {
+         name: '!attack',
+         description: 'Attack and kill the nearest entity of a given type.',
+diff --git a/src/agent/commands/queries.js b/src/agent/commands/queries.js
+index ad5b701..1457b60 100644
+--- a/src/agent/commands/queries.js
++++ b/src/agent/commands/queries.js
+@@ -100,6 +100,13 @@ export const queryList = [
+             return pad(res);
+         }
+     },
++    {
++        name: "!lookAround",
++        description: "See a map of the blocks around you with coordinates: top-view layers from 2 below your feet to 1 above, 9x9 cells, liquids and void marked. Use it to decide exactly where to place or pour things.",
++        perform: function (agent) {
++            return pad(world.mapAround(agent.bot));
++        }
++    },
+     {
+         name: "!nearbyBlocks",
+         description: "Get the blocks near the bot.",
+diff --git a/src/agent/library/skills.js b/src/agent/library/skills.js
+index a875ce7..cf06a46 100644
+--- a/src/agent/library/skills.js
++++ b/src/agent/library/skills.js
+@@ -2091,3 +2091,59 @@ export async function useToolOn(bot, toolName, targetName) {
+     log(bot, `Used ${toolName} on ${block.name}.`);
+     return true;
+  }
++
++
++// agent_npc: поставить блок или вылить ведро в ТОЧНУЮ клетку, стоя на месте (без подхода вплотную).
++// Где ставить, решает модель (по !lookAround); здесь — только честное исполнение и честный ответ.
++export async function placeAt(bot, itemName, x, y, z) {
++    const t = new Vec3(Math.floor(x), Math.floor(y), Math.floor(z));
++    let item = itemName === 'water' ? 'water_bucket' : itemName === 'lava' ? 'lava_bucket' : itemName;
++    const invItem = bot.inventory.findInventoryItem(item);
++    if (!invItem) { log(bot, `You have no ${item}.`); return false; }
++    const target = bot.blockAt(t);
++    if (!target) { log(bot, `The cell ${t} is not loaded.`); return false; }
++    const feet = bot.entity.position.floored();
++    if (t.equals(feet) || t.equals(feet.offset(0, 1, 0))) {
++        log(bot, `You are standing in the cell ${t}; step to another cell first.`);
++        return false;
++    }
++    const empty = ['air', 'cave_air', 'void_air', 'water', 'lava', 'short_grass', 'tall_grass', 'grass', 'snow', 'fern', 'dead_bush'];
++    if (!empty.includes(target.name)) { log(bot, `The cell ${t} is not empty: ${target.name} is there.`); return false; }
++    const eye = bot.entity.position.offset(0, 1.62, 0);
++    const dist = eye.distanceTo(t.offset(0.5, 0.5, 0.5));
++    if (dist > 4.5) { log(bot, `The cell ${t} is too far (${dist.toFixed(1)} blocks, reach is 4.5); move closer first.`); return false; }
++    const faceIndex = (v) => v.y === -1 ? 0 : v.y === 1 ? 1 : v.z === -1 ? 2 : v.z === 1 ? 3 : v.x === -1 ? 4 : 5;
++    const dirs = [new Vec3(0, -1, 0), new Vec3(0, 0, -1), new Vec3(0, 0, 1), new Vec3(1, 0, 0), new Vec3(-1, 0, 0), new Vec3(0, 1, 0)];
++    let support = null, faceVec = null;
++    for (const d of dirs) {
++        const b = bot.blockAt(t.plus(d));
++        if (!b || empty.includes(b.name)) continue;
++        const fv = new Vec3(-d.x, -d.y, -d.z); // от опоры к целевой клетке
++        const facePoint = b.position.offset(0.5 + fv.x * 0.5, 0.5 + fv.y * 0.5, 0.5 + fv.z * 0.5);
++        await bot.lookAt(facePoint, true);
++        await new Promise(resolve => bot.once('physicsTick', resolve));
++        const hit = bot.blockAtCursor(5);
++        if (hit && hit.position.equals(b.position) && hit.face === faceIndex(fv)) { support = b; faceVec = fv; break; }
++    }
++    if (!support) {
++        log(bot, `Cannot reach a face to place on at ${t} from here: no solid neighbour of that cell is visible from where you stand (something blocks the view or the cell hangs in the air). Try another spot.`);
++        return false;
++    }
++    try {
++        await bot.equip(invItem, 'hand');
++        await new Promise(resolve => bot.once('physicsTick', resolve));
++        if (item.endsWith('_bucket')) await bot.activateItem();
++        else await bot.placeBlock(support, faceVec);
++    } catch (err) {
++        // placeBlock иногда бросает ошибку, хотя блок поставлен: итог ниже проверяем по миру
++    }
++    await new Promise(resolve => setTimeout(resolve, 600));
++    const now = bot.blockAt(t);
++    const expected = item === 'water_bucket' ? 'water' : item === 'lava_bucket' ? 'lava' : itemName;
++    if (now && now.name !== target.name) {
++        log(bot, now.name === expected ? `Placed ${expected} at ${t}.` : `At ${t} there is now ${now.name} (you used ${item}).`);
++        return true;
++    }
++    log(bot, `Nothing changed at ${t} (still ${target.name}).`);
++    return false;
++}
+diff --git a/src/agent/library/world.js b/src/agent/library/world.js
+index 132ff5b..7c6addb 100644
+--- a/src/agent/library/world.js
++++ b/src/agent/library/world.js
+@@ -1,3 +1,4 @@
++import Vec3 from 'vec3';
+ import pf from 'mineflayer-pathfinder';
+ import * as mc from '../../utils/mcdata.js';
+ 
+@@ -429,3 +430,58 @@ export function getBiomeName(bot) {
+     const biomeId = bot.world.getBiome(bot.entity.position);
+     return mc.getAllBiomes()[biomeId].name;
+ }
++
++
++// agent_npc: текстовая «карта вокруг» — модель видит, ЧТО и ГДЕ лежит (у !nearbyBlocks только названия).
++export function mapAround(bot, radius = 4, below = 2, above = 1) {
++    const me = bot.entity.position.floored();
++    const letters = new Map();
++    const special = { air: '.', cave_air: '.', void_air: '.', water: 'W', lava: 'V' };
++    let next = 'A'.charCodeAt(0);
++    const sym = (b) => {
++        if (!b) return '?';
++        if (b.name === 'water' || b.name === 'lava') {
++            const s = special[b.name];
++            return b.metadata === 0 ? s : s.toLowerCase();
++        }
++        if (special[b.name]) return special[b.name];
++        if (!letters.has(b.name)) {
++            let c = String.fromCharCode(next++);
++            while ('WVwv'.includes(c)) c = String.fromCharCode(next++);
++            letters.set(b.name, c);
++        }
++        return letters.get(b.name);
++    };
++    const voidBelow = (x, y, z) => {
++        for (let yy = y - 1; yy >= y - 10; yy--) {
++            const b = bot.blockAt(new Vec3(x, yy, z));
++            if (b && !special[b.name]) return false;
++            if (b && (b.name === 'water' || b.name === 'lava')) return false;
++        }
++        return true;
++    };
++    const xs = [], zs = [];
++    for (let d = -radius; d <= radius; d++) { xs.push(me.x + d); zs.push(me.z + d); }
++    let out = `MAP around you (you are '@' at x=${me.x} y=${me.y} z=${me.z}; feet level = y${me.y}). ` +
++        `Each layer is a top view: columns are x from ${xs[0]} (left) to ${xs[xs.length - 1]} (right), ` +
++        `rows are z from ${zs[0]} (top, north) to ${zs[zs.length - 1]} (bottom, south).\n`;
++    for (let dy = above; dy >= -below; dy--) {
++        const y = me.y + dy;
++        out += `\nLayer y=${y}${dy === 0 ? ' (your feet)' : dy === -1 ? ' (what you stand on)' : ''}:\n`;
++        out += '      ' + xs.map(x => String(x).padStart(4)).join('') + '\n';
++        for (const z of zs) {
++            let row = String(z).padStart(5) + ' ';
++            for (const x of xs) {
++                const isMe = (x === me.x && z === me.z && (dy === 0 || dy === 1));
++                let c = isMe ? '@' : sym(bot.blockAt(new Vec3(x, y, z)));
++                if (c === '.' && dy === -below && voidBelow(x, y, z)) c = '_';
++                row += c.padStart(4);
++            }
++            out += row + '\n';
++        }
++    }
++    const legend = [...letters.entries()].map(([n, c]) => `${c}=${n}`).join(', ');
++    out += `\nLegend: .=air, _=air with nothing below for 10+ blocks (void: falling = death), W=water source, ` +
++        `w=flowing water, V=lava source, v=flowing lava, @=you` + (legend ? ', ' + legend : '') + '.';
++    return out;
++}
 diff --git a/src/agent/vision/vision_interpreter.js b/src/agent/vision/vision_interpreter.js
 index a43acd2..03cfb25 100644
 --- a/src/agent/vision/vision_interpreter.js
