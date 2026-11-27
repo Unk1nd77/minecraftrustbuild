@@ -472,7 +472,13 @@ pub fn fluid_hit(eye: Vec3, pos: BlockPos, reach: f64, chunks: &ChunkStorage) ->
             fluid_pick_type: FluidPickType::SourceOnly,
         },
     );
-    !hit.miss && hit.block_pos == pos
+    // agent_npc: годится любой источник той же жидкости на луче (в озере луч сперва
+    // упирается в соседний источник)
+    !hit.miss
+        && (hit.block_pos == pos
+            || chunks.get_block_state(hit.block_pos).zip(chunks.get_block_state(pos)).is_some_and(|(a, b)| {
+                azalea_registry::builtin::BlockKind::from(a) == azalea_registry::builtin::BlockKind::from(b)
+            }))
 }
 
 /// agent_npc: подойти ломать блок `target`: в радиусе `radius` от его центра, но не стоять на нём
