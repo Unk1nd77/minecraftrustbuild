@@ -266,7 +266,19 @@ fn build_loop(
             break;
         }
         let todo_pos: HashSet<(i32, i32, i32)> = todo.iter().map(|&i| cells[i].p).collect();
-        let avoid: Vec<(i32, i32, i32)> = todo_pos.iter().copied().collect();
+        // где нельзя стоять: недостроенные клетки и путь будущей жидкости (рядом с ней и ниже)
+        let mut avoid_set = todo_pos.clone();
+        for &i in todo.iter().filter(|&&i| cells[i].class > 0) {
+            let (x, y, z) = cells[i].p;
+            for dx in -1..=1 {
+                for dz in -1..=1 {
+                    for dy in -1..=0 {
+                        avoid_set.insert((x + dx, y + dy, z + dz));
+                    }
+                }
+            }
+        }
+        let avoid: Vec<(i32, i32, i32)> = avoid_set.into_iter().collect();
         let alive = |i: &usize| fails.get(i).map_or(true, |f| f.0 < 3);
         let fail = |i: usize, why: String, fails: &mut HashMap<usize, (u32, String)>| {
             let e = fails.entry(i).or_insert((0, String::new()));

@@ -1412,18 +1412,41 @@ pub async fn place_exact(
     let ch = chunks(bot).ok_or("мир не загружен")?;
     let mut avoid = avoid;
     avoid.remove(&pos);
-    let goal = PlaceGoal::new(pos, faces.clone(), avoid.clone(), ch.clone());
-    let ok_here = feet(bot).is_some_and(|f| azalea::pathfinder::goals::Goal::success(&goal, f));
-    if !ok_here {
-        goto_goal(bot, goal, 10).await;
+    // Узел пути считает глаза над центром клетки, а бот может стоять не в центре: если с
+    // настоящих глаз грани не видно — эту клетку тоже в запрет и идти дальше (до 3 раз).
+    let real_eye = |bot: &Client| {
+        bot.position().ok().map(|p| azalea::Vec3::new(p.x, p.y + 1.62, p.z))
+    };
+    let mut seen = None;
+    for round in 0..3 {
+        let goal = PlaceGoal::new(pos, faces.clone(), avoid.clone(), ch.clone());
+        if let Some(eye) = real_eye(bot)
+            && !body_hits(bot, pos)
+            && feet(bot).is_some_and(|f| !avoid.contains(&f) && !avoid.contains(&f.up(1)))
+            && let Some(v) = goal.visible_from(eye)
+        {
+            seen = Some(v);
+            break;
+        }
+        if round > 0 && let Some(f) = feet(bot) {
+            avoid.insert(f);
+        }
+        let start = feet(bot);
+        let goal = PlaceGoal::new(pos, faces.clone(), avoid.clone(), ch.clone());
+        // недостижимо — не ждать долго: 8 с, потом по 5 с (в сумме меньше тайм-аута команды)
+        goto_goal(bot, goal, if round == 0 { 8 } else { 5 }).await;
+        eprintln!(
+            "[place_exact] {item_n} {} round={round} faces={} avoid={} start={start:?} now={:?}",
+            at(pos),
+            faces.len(),
+            avoid.len(),
+            bot.position().ok()
+        );
     }
     if body_hits(bot, pos) {
         return Err(format!("стою в клетке {}", at(pos)));
     }
-    // 3. видимая грань — с настоящих глаз
-    let eye = bot.position().map(|p| azalea::Vec3::new(p.x, p.y + 1.62, p.z)).map_err(|e| format!("{e:?}"))?;
-    let goal = PlaceGoal::new(pos, faces, avoid, ch);
-    let Some((support, face, hit)) = goal.visible_from(eye) else {
+    let Some((support, face, hit)) = seen else {
         return Err(format!("не видно ни одной грани опоры у {} (не дошёл)", at(pos)));
     };
     // 4. в руку, взгляд, клик
@@ -1519,13 +1542,17 @@ fn find_source(bot: &Client, kind: BlockKind, r: i32, skip: &HashSet<BlockPos>) 
                 if skip.contains(&p) {
                     continue;
                 }
-                if is_source(w.get_block_state(p), kind) {
+                // открытый сверху источник (подземные в толще не достать)
+                if is_source(w.get_block_state(p), kind)
+                    && w.get_block_state(p.up(1)).is_some_and(|s| s.is_air())
+                {
                     found.push(p);
                 }
             }
         }
     }
-    found.sort_by_key(|p| p.distance_squared_to(me));
+    // ближние и на нашей высоте — первыми
+    found.sort_by_key(|p| p.distance_squared_to(me) + 4 * (p.y - me.y).pow(2));
     found
 }
 
@@ -1557,7 +1584,7 @@ pub async fn fill_bucket(bot: &Client, fluid: &str, pos: Option<BlockPos>) -> Re
                 .unwrap_or(false)
         };
         if !eye_ok(bot, &ch) {
-            goto_goal(bot, FluidReachGoal { pos: src, reach: 4.5, chunk_storage: ch.clone() }, 15).await;
+            goto_goal(bot, FluidReachGoal { pos: src, reach: 4.5, chunk_storage: ch.clone() }, 10).await;
         }
         if !eye_ok(bot, &ch) {
             last = format!("не подошёл к источнику {at}");
