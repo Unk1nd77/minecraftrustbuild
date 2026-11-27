@@ -67,7 +67,8 @@ def write_json_atomic(path, value):
 class Model:
     """Один постоянный процесс claude на агента: память диалога живёт внутри него."""
 
-    def __init__(self, name, system=None):
+    def __init__(self, name, system=None, model="haiku"):
+        self.model_name = model
         self.name = name
         self.system = system or SYSTEM.format(name=name)
         self.proc = None
@@ -78,7 +79,7 @@ class Model:
         RUN_DIR.mkdir(exist_ok=True)
         cmd = [
             "claude", "-p", "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands",
-            "--model", "haiku",
+            "--model", self.model_name,
             "--tools", "", "--no-session-persistence", "--input-format", "stream-json",
             "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--system-prompt", self.system,
