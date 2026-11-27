@@ -1,5 +1,5 @@
 --- mineflayer/lib/plugins/digging.js (4.39.0)	2026-11-27 20:30:23
-+++ mineflayer/lib/plugins/digging.js	2026-11-27 20:55:58
++++ mineflayer/lib/plugins/digging.js	2026-11-27 23:18:53
 @@ -126,6 +126,10 @@
      // Todo: don't wait until lookAt is at middle of the block, but at the edge of it.
      if (bot.targetDigBlock) bot.stopDigging()
@@ -23,17 +23,21 @@
 +        refuseTimer = null
 +        bot.removeListener(eventName, onBlockUpdate)
 +        bot.stopDigging = noop
-+        diggingTask.cancel(new Error('Server did not break the block (spawn protection or not allowed here)'))
++        diggingTask.cancel(new Error('Server did not break the block (the block is still there)'))
 +      }, 2000)
      }
 +    let refuseTimer = null
  
      const eventName = `blockUpdate:${block.position}`
      bot.on(eventName, onBlockUpdate)
-@@ -194,6 +207,7 @@
+@@ -193,7 +206,10 @@
+       // vanilla server never actually interrupt digging, but some server send block update when you start digging
        // so ignore block update if not air
        // All block update listeners receive (null, null) when the world is unloaded. So newBlock can be null.
-       if (newBlock?.type !== 0) return
+-      if (newBlock?.type !== 0) return
++      // agent_npc: сломанный блок не всегда становится воздухом (лёд → вода): считаем готовым
++      // любое превращение в другой блок; тот же блок (сервер отказал или эхо начала) — нет.
++      if (!newBlock || newBlock.type === block.type) return
 +      if (refuseTimer) { clearTimeout(refuseTimer); refuseTimer = null }
        bot.removeListener(eventName, onBlockUpdate)
        clearInterval(swingInterval)
