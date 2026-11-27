@@ -31,8 +31,8 @@ agent_helper.TIMEOUT = 60.0  # большой ответ (план стройк�
 
 URL = os.environ.get("BOT_URL", "http://127.0.0.1:8090").rstrip("/")
 OWNER = os.environ.get("BOT_OWNER", "Unk1nd77")
-# Модель мозга: haiku — быстро и дёшево; для умных построек — sonnet (BOT_MODEL=sonnet).
-BOT_MODEL = os.environ.get("BOT_MODEL", "haiku")
+# Модель мозга: sonnet по умолчанию (слово владельца 27.11); haiku — BOT_MODEL=haiku, быстрее и дешевле.
+BOT_MODEL = os.environ.get("BOT_MODEL", "sonnet")
 NAMES = {"алекс", "алёкс", "aleks", "alex"}
 STOP_WORDS = {"стой", "стоп", "хватит", "отмена", "stop"}
 STATE = Path(__file__).resolve().parent / "bot_state.json"
