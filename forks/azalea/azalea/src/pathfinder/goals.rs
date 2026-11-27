@@ -308,9 +308,9 @@ impl Debug for ReachBlockPosGoal {
 /// Eye height of a standing player above its feet.
 pub const EYE_HEIGHT: f64 = 1.62;
 
-/// Points to aim at on `face` of block `support`: the face centre, then four points shifted by
-/// ±0.3 within the face plane.
-pub fn face_points(support: BlockPos, face: azalea_core::direction::Direction) -> [Vec3; 5] {
+/// Points to aim at on `face` of block `support`: the face centre, then points shifted by
+/// ±0.3 along the face axes and ±0.3 diagonally.
+pub fn face_points(support: BlockPos, face: azalea_core::direction::Direction) -> [Vec3; 9] {
     let n = face.normal();
     let c = support.center();
     let centre = Vec3::new(
@@ -331,7 +331,17 @@ pub fn face_points(support: BlockPos, face: azalea_core::direction::Direction) -
         centre.y + u.y * a + v.y * b,
         centre.z + u.z * a + v.z * b,
     );
-    [centre, at(0.3, 0.), at(-0.3, 0.), at(0., 0.3), at(0., -0.3)]
+    [
+        centre,
+        at(0.3, 0.),
+        at(-0.3, 0.),
+        at(0., 0.3),
+        at(0., -0.3),
+        at(0.3, 0.3),
+        at(-0.3, 0.3),
+        at(0.3, -0.3),
+        at(-0.3, -0.3),
+    ]
 }
 
 /// The first point of `face_points(support, face)` that a ray from `eye` hits on exactly that
