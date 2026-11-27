@@ -1,0 +1,29 @@
+--- mineflayer/lib/plugins/digging.js (4.39.0)	2026-11-27 20:30:23
++++ mineflayer/lib/plugins/digging.js	2026-11-27 20:30:23
+@@ -155,8 +155,17 @@
+       bot.targetDigBlock = null
+       bot.targetDigFace = null
+       bot.lastDigTime = performance.now()
+-      bot._updateBlockState(block.position, 0)
++      // agent_npc: блок не считаем сломанным заранее — сервер может отказать (защита спавна и т. п.)
++      // и только подтвердит номер действия; тогда бот думал бы, что там пусто, и упирался в блок.
++      // Ждём настоящего обновления блока; нет его за 2 с — честная ошибка.
++      refuseTimer = setTimeout(() => {
++        refuseTimer = null
++        bot.removeListener(eventName, onBlockUpdate)
++        bot.stopDigging = noop
++        diggingTask.cancel(new Error('Server did not break the block (spawn protection or not allowed here)'))
++      }, 2000)
+     }
++    let refuseTimer = null
+ 
+     const eventName = `blockUpdate:${block.position}`
+     bot.on(eventName, onBlockUpdate)
+@@ -194,6 +203,7 @@
+       // so ignore block update if not air
+       // All block update listeners receive (null, null) when the world is unloaded. So newBlock can be null.
+       if (newBlock?.type !== 0) return
++      if (refuseTimer) { clearTimeout(refuseTimer); refuseTimer = null }
+       bot.removeListener(eventName, onBlockUpdate)
+       clearInterval(swingInterval)
+       clearTimeout(waitTimeout)

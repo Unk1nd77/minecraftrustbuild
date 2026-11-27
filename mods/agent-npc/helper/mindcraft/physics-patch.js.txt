@@ -1,4 +1,4 @@
-// Правка Mineflayer 4.39.0, node_modules/mineflayer/lib/plugins/physics.js (в tickPhysics после updatePosition и сразу после него):
+// Правка Mineflayer 4.39.0, node_modules/mineflayer/lib/plugins/physics.js (три места):
     if (shouldUsePhysics) {
       updatePosition(now)
     }
@@ -21,3 +21,9 @@
     return origWrite(name, data)
   }
 
+
+// ... в обработчике bot._client.on('position'):
+    // agent_npc: отложенный ответ выключен — через 1,5 с он слал позицию первого телепорта после
+    // возрождения, хотя сервер уже прислал второй; Horizon видел скачок («moved wrongly») и откатывал.
+    if (false && respawnTimer > 0 && Date.now() - respawnTimer < 2000) {
+      respawnTimer = 0 // only delay once
