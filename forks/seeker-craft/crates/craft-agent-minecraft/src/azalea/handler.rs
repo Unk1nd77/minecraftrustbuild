@@ -1770,6 +1770,7 @@ goto ({},{},{}) 失败——bot 头上有方块（可能在地下）。
                                 bot.start_goto(azalea::pathfinder::goals::MineGoal {
                                     target: BlockPos::new(mx, my, mz),
                                     radius: 3.5,
+                                    chunk_storage: bot.world().ok().map(|w| w.read().chunks.clone()),
                                 });
                                 // P152：靠近分支必须给 result_tx 发中间结果——否则命令结果
                                 // 通道为空，bot_tool 报 "channel is empty"。靠近是异步的，
