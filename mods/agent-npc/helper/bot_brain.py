@@ -524,6 +524,8 @@ class Brain:
                 ok, detail = self.mine_repeat(args)
             else:
                 limit = BUILD_SECONDS if tool.startswith("build") else TOOL_SECONDS
+                if tool == "build":
+                    args = dict(args, seconds=90)  # упёрся — быстрее вернуть ход модели
                 ok, detail = self.tool(tool, args, limit)
             detail = clean(detail, RESULT_MAX)
             time.sleep(1.5)  # описание окружения у бота обновляется раз в секунду: не читать старое
@@ -533,6 +535,14 @@ class Brain:
             here = scene()
             prompt = (f"Результат шага {tool}: {'успех' if ok else 'НЕ ВЫШЛО'}.\n<<<\n{detail}\n>>>\n"
                       f"Состояние:\n<<<\n{here}\n>>>\nСледующий шаг или done.")
+            if not ok:  # рефлексия: карта вокруг себя и просьба разобраться, а не повторять
+                pos = bot_pos(here)
+                if pos:
+                    _, around = self.tool("site_view", {"x": pos[0], "y": pos[1], "z": pos[2],
+                                                        "radius": 4, "below": 1, "above": 2})
+                    prompt += f"\nКарта вокруг тебя (@ — это ты):\n<<<\n{"".join(c for c in around if c not in "§<>")[:1500]}\n>>>"
+                prompt += ("\nШаг не вышел. В plan разбери: почему (посмотри на карту — где стоишь ты, что "
+                           "мешает), что изменить. Не повторяй тот же шаг без изменений.")
         say("Слишком много шагов, остановился. Скажи, что дальше.")
 
     def main(self):
