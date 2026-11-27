@@ -475,7 +475,8 @@ impl AzaleaBot {
                                     *sg = (Some(cur), 0);
                                 } else {
                                     sg.1 += 1;
-                                    if sg.1 >= 100 {
+                                    // agent_npc: 15 с, а не 5 — в горах и лесу путь считается дольше
+                                    if sg.1 >= 300 {
                                         // 5s 无移动且距目标 >2.5m → pathfinder 重算循环
                                         *sg = (None, 0);
                                         drop(sg);
