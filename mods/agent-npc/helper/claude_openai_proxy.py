@@ -7,6 +7,11 @@ Mindcraft умеет ходить к модели по OpenAI-совместим
 
 Запуск: python3 mods/agent-npc/helper/claude_openai_proxy.py   (слушает только 127.0.0.1:8765)
 Переменные: PROXY_MODEL (sonnet), PROXY_PORT (8765).
+
+Уроки (27.11): при провале — смерть бота («You died at…»), слово владельца «провал» в чате или
+POST /lesson (так зовёт reset_skyblock.sh перед откатом) — модель получает журнал своих последних
+действий и сама выводит одно правило себе. Правила лежат в ~/.cache/agent_npc/lessons.json и
+дописываются в системную подсказку каждого запроса бота. Код уроков не придумывает — только модель.
 """
 import hashlib
 import json
@@ -15,6 +20,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -26,6 +32,12 @@ PORT = int(os.environ.get("PROXY_PORT", "8765"))
 RUN_DIR = os.path.expanduser("~/.cache/agent_npc/run")
 TIMEOUT = 120
 DIM = 256
+OWNER = os.environ.get("BOT_OWNER", "Unk1nd77")
+LESSONS_FILE = os.path.expanduser("~/.cache/agent_npc/lessons.json")
+MAX_LESSONS = 20
+_last_convo = []          # последний разговор бота (сообщения Mindcraft), для разбора провала
+_lock = threading.Lock()
+_seen_triggers = set()
 
 
 def log(msg):
@@ -38,6 +50,73 @@ def as_text(content):
     if isinstance(content, list):  # [{type:text,text:...}]
         return "\n".join(c.get("text", "") for c in content if isinstance(c, dict))
     return str(content)
+
+
+def load_lessons():
+    try:
+        with open(LESSONS_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def lessons_text():
+    items = load_lessons()
+    if not items:
+        return ""
+    lines = "\n".join(f"- {x['rule']}" for x in items)
+    return ("\n\nТвои уроки из прошлых провалов (ты сам их вывел; соблюдай, они важнее привычек):\n"
+            + lines)
+
+
+def is_bot_request(messages):
+    """Запрос «разговорного» мозга бота (не сводка памяти и не другое)."""
+    first = as_text(messages[0].get("content", "")) if messages else ""
+    return "Minecraft bot named" in first and "Summarize your old memory" not in first
+
+
+def failure_in(messages):
+    """Провал в последнем сообщении: смерть бота или слово владельца «провал»."""
+    if not messages:
+        return None
+    last = as_text(messages[-1].get("content", ""))
+    if "You died at position" in last:
+        return "бот погиб: " + last[:300]
+    if re.search(rf"(^|\n){re.escape(OWNER)}:\s*провал\b", last, re.IGNORECASE):
+        return "хозяин сказал «провал» — миссия провалена"
+    return None
+
+
+def reflect(reason, messages):
+    """Модель сама разбирает провал и выводит одно правило; код только сохраняет ответ."""
+    convo = "\n\n".join(f"[{m.get('role')}] {as_text(m.get('content', ''))[:1500]}"
+                         for m in messages[1:][-30:])
+    old = "\n".join(f"- {x['rule']}" for x in load_lessons()) or "(пока нет)"
+    system = ("Ты — бот Minecraft по имени Aleks. Только что случился провал. Ниже — журнал твоих последних "
+              "сообщений, команд и их результатов. Найди, какие ТВОИ действия (или их отсутствие) привели к "
+              "провалу, и выведи себе ОДНО короткое правило на будущее (до 200 знаков, по-русски): общее, "
+              "о том, как действовать, а не про координаты. Не повторяй уже имеющиеся уроки. Если причина "
+              "не в твоих действиях или нового урока нет — ответь ровно: НЕТ.\n\nУже есть уроки:\n" + old)
+    msgs = [{"role": "system", "content": system},
+            {"role": "user", "content": f"Провал: {reason}\n\nЖурнал:\n{convo}\n\nТвоё правило:"}]
+    text, stop = ask_claude(msgs)
+    rule = text.strip().strip('"').strip()
+    log(f"разбор провала ({reason[:60]}): {rule[:200]!r}")
+    if stop == "refusal" or not rule or rule.upper().startswith("НЕТ") or rule.startswith("API Error"):
+        return None
+    rule = rule[:300]
+    with _lock:
+        items = load_lessons()
+        items.append({"rule": rule, "reason": reason[:200], "at": time.strftime("%Y-%m-%d %H:%M")})
+        items = items[-MAX_LESSONS:]
+        os.makedirs(os.path.dirname(LESSONS_FILE), exist_ok=True)
+        with open(LESSONS_FILE, "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False, indent=1)
+    return rule
+
+
+def reflect_later(reason, messages):
+    threading.Thread(target=reflect, args=(reason, list(messages)), daemon=True).start()
 
 
 def ask_claude(messages, model=MODEL):
@@ -103,12 +182,24 @@ class H(BaseHTTPRequestHandler):
                                             for i, t in enumerate(items)]})
         if self.path.rstrip("/").endswith("/chat/completions"):
             t = time.time()
+            messages = req.get("messages", [])
+            if is_bot_request(messages):
+                global _last_convo
+                _last_convo = messages
+                why = failure_in(messages)
+                key = hashlib.md5(as_text(messages[-1].get("content", "")).encode()).hexdigest() if why else None
+                if why and key not in _seen_triggers:
+                    _seen_triggers.add(key)
+                    reflect_later(why, messages)
+                extra = lessons_text()
+                if extra:
+                    messages = [dict(messages[0], content=as_text(messages[0].get("content", "")) + extra)] + messages[1:]
             try:
-                text, stop = ask_claude(req.get("messages", []))
+                text, stop = ask_claude(messages)
                 # Отказ фильтра: один раз спросить запасную модель; текст ошибки в игру не отдаём.
                 if stop == "refusal" or text.startswith("API Error"):
                     log(f"отказ ({stop}): {text[:120]!r}; спрашиваю {FALLBACK_MODEL}")
-                    text, stop = ask_claude(req.get("messages", []), FALLBACK_MODEL)
+                    text, stop = ask_claude(messages, FALLBACK_MODEL)
                     if stop == "refusal" or text.startswith("API Error"):
                         text, stop = REFUSED_TEXT, "refusal"
             except subprocess.TimeoutExpired:
@@ -118,6 +209,12 @@ class H(BaseHTTPRequestHandler):
                                    "choices": [{"index": 0, "finish_reason": "stop",
                                                 "message": {"role": "assistant", "content": text}}],
                                    "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}})
+        if self.path.rstrip("/").endswith("/lesson"):
+            # Провал снаружи (например, откат мира): разобрать последний разговор бота.
+            reason = str(req.get("reason", "мир откатили: хозяин счёл миссию проваленной"))[:200]
+            if not _last_convo:
+                return self.send(200, {"rule": None, "note": "разговора бота ещё не было"})
+            return self.send(200, {"rule": reflect(reason, _last_convo)})
         self.send(404, {"error": "not found"})
 
 
