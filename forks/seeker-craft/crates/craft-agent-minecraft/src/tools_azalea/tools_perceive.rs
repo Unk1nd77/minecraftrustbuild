@@ -330,3 +330,51 @@ impl GameTool for SearchWikiTool {
         }
     }
 }
+
+/// agent_npc: обзор стройплощадки (см. place::site_view).
+pub struct SiteViewTool {
+    ctx: Arc<AzaleaToolCtx>,
+}
+impl SiteViewTool {
+    pub fn new(ctx: Arc<AzaleaToolCtx>) -> Self {
+        Self { ctx }
+    }
+}
+impl GameTool for SiteViewTool {
+    fn name(&self) -> &str {
+        "site_view"
+    }
+    fn description(&self) -> &str {
+        "Обзор стройплощадки: карта блоков по слоям высоты вокруг (x,y,z), радиус до 8."
+    }
+    fn parameters(&self) -> Value {
+        serde_json::json!({
+            "type": "object",
+            "properties": {
+                "x": { "type": "integer" }, "y": { "type": "integer" }, "z": { "type": "integer" },
+                "radius": { "type": "integer" }, "below": { "type": "integer" }, "above": { "type": "integer" }
+            },
+            "required": ["x", "y", "z"]
+        })
+    }
+    fn effects(&self) -> ToolEffects {
+        ToolEffects::read()
+    }
+    fn execute(
+        &self,
+        _call_id: &str,
+        args: Value,
+        _on_update: Option<craft_agent::core::tool::ToolUpdateFn>,
+    ) -> anyhow::Result<ToolResult> {
+        let g = |k: &str, d: i64| args.get(k).and_then(|v| v.as_i64()).unwrap_or(d) as i32;
+        let r = self.ctx.adapter.execute_shared(Action::Minecraft(MinecraftAction::SiteView {
+            x: g("x", 0),
+            y: g("y", 0),
+            z: g("z", 0),
+            radius: g("radius", 6),
+            below: g("below", 1),
+            above: g("above", 4),
+        }))?;
+        Ok(ToolResult { message: r.detail, is_error: !r.ok, images: vec![] })
+    }
+}

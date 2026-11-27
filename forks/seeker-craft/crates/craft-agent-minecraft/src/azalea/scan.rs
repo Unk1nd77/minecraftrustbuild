@@ -377,6 +377,7 @@ pub(crate) fn current_action_label(action_mgr: &ActionManager) -> Option<String>
         BotCommand::Gather { item, count } => format!("采集 {item} ×{count}"),
         BotCommand::MakeObsidian { count } => format!("制造黑曜石 ×{count}"),
         BotCommand::Place { item, x, y, z } => format!("放置 {item} ({x}, {y}, {z})"),
+        BotCommand::SiteView { radius, .. } => format!("обзор площадки r={radius}"),
         BotCommand::PlanBuild { blocks } => format!("план стройки ({} блоков)", blocks.len()),
         BotCommand::OpenContainer { x, y, z } => format!("打开容器 ({x}, {y}, {z})"),
         BotCommand::AutoCraft { item, count } => format!("自动合成 {item} ×{count}"),

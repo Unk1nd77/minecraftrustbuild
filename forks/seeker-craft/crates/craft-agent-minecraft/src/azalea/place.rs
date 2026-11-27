@@ -1050,3 +1050,74 @@ pub async fn plan_build(bot: &Client, blocks: Vec<(BlockPos, String)>) -> String
     })
     .to_string()
 }
+
+// ── agent_npc: обзор стройплощадки ─────────────────────────────────────────────
+//
+// Модели мало «пары блоков вокруг»: строя, она должна видеть площадку целиком. Карта —
+// слои по высоте (снизу вверх), в каждом строки — z (север сверху), столбцы — x (запад
+// слева); у каждого вида блока своя буква, легенда — внизу. Так делают Mindcraft
+// (`getNearbyBlocks` + описание окружения) и строители по схемам (слои), но компактно.
+
+/// Текстовая карта площадки вокруг `center`: радиус ≤8 по горизонтали, слои center.y-below..=center.y+above (≤10).
+pub fn site_view(bot: &Client, center: BlockPos, radius: i32, below: i32, above: i32) -> String {
+    let r = radius.clamp(1, 8);
+    let (below, above) = (below.clamp(0, 6), above.clamp(0, 8));
+    let world = match bot.world() {
+        Ok(w) => w,
+        Err(_) => return "мир не загружен".to_string(),
+    };
+    let world = world.read();
+    let me = bot.position().ok().map(|p| (p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32));
+    let mut legend: Vec<(String, char)> = Vec::new();
+    const LETTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    let mut letter_for = |name: &str, legend: &mut Vec<(String, char)>| -> char {
+        let fixed = match name {
+            "water" => Some('~'),
+            "lava" => Some('!'),
+            "air" | "cave_air" | "void_air" => Some('.'),
+            _ => None,
+        };
+        if let Some(c) = fixed {
+            return c;
+        }
+        if let Some((_, c)) = legend.iter().find(|(n, _)| n == name) {
+            return *c;
+        }
+        let c = LETTERS.chars().nth(legend.len()).unwrap_or('?');
+        legend.push((name.to_string(), c));
+        c
+    };
+    let mut out = format!(
+        "Площадка: центр ({},{},{}), x {}..{} (слева→направо), z {}..{} (сверху→вниз). \
+         . воздух, ~ вода, ! лава, @ ты, ? не загружено.\n",
+        center.x, center.y, center.z, center.x - r, center.x + r, center.z - r, center.z + r
+    );
+    for y in (center.y - below)..=(center.y + above) {
+        out.push_str(&format!("y={y}:\n"));
+        for z in (center.z - r)..=(center.z + r) {
+            let mut row = String::new();
+            for x in (center.x - r)..=(center.x + r) {
+                if me.is_some_and(|(mx, my, mz)| mx == x && mz == z && (my == y || my + 1 == y)) {
+                    row.push('@');
+                    continue;
+                }
+                let ch = match world.get_block_state(BlockPos::new(x, y, z)) {
+                    None => '?',
+                    Some(st) if st.is_air() => '.',
+                    Some(st) => {
+                        let k: BlockKind = st.into();
+                        let name = k.to_str().trim_start_matches("minecraft:").to_string();
+                        letter_for(&name, &mut legend)
+                    }
+                };
+                row.push(ch);
+            }
+            out.push_str(&row);
+            out.push('\n');
+        }
+    }
+    out.push_str("Легенда: ");
+    let parts: Vec<String> = legend.iter().map(|(n, c)| format!("{c}={n}")).collect();
+    out.push_str(&parts.join(", "));
+    out
+}

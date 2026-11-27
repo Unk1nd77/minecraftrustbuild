@@ -2872,6 +2872,18 @@ goto ({},{},{}) 失败——bot 头上有方块（可能在地下）。
                             }
                             state.action_mgr.clear_pending();
                         }
+                        BotCommand::SiteView { x, y, z, radius, below, above } => {
+                            let view = crate::azalea::place::site_view(
+                                &bot,
+                                BlockPos::new(x, y, z),
+                                radius,
+                                below,
+                                above,
+                            );
+                            if let Some(tx) = &result_tx {
+                                let _ = tx.send(view);
+                            }
+                        }
                         BotCommand::PlanBuild { blocks } => {
                             let blocks = blocks
                                 .into_iter()

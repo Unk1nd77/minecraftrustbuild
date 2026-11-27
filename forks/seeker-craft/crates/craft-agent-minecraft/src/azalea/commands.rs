@@ -90,6 +90,8 @@ pub enum BotCommand {
     MakeObsidian {
         count: u32,
     },
+    /// agent_npc: обзор стройплощадки — см. place::site_view.
+    SiteView { x: i32, y: i32, z: i32, radius: i32, below: i32, above: i32 },
     /// agent_npc: план стройки — см. place::plan_build.
     PlanBuild {
         blocks: Vec<(i32, i32, i32, String)>,

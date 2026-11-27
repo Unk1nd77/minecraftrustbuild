@@ -698,6 +698,9 @@ fn mc_to_cmd(mc: MinecraftAction) -> BotCommand {
         MinecraftAction::Gather { item, count } => BotCommand::Gather { item, count },
         MinecraftAction::MakeObsidian { count } => BotCommand::MakeObsidian { count },
         MinecraftAction::Place { item, x, y, z } => BotCommand::Place { item, x, y, z },
+        MinecraftAction::SiteView { x, y, z, radius, below, above } => {
+            BotCommand::SiteView { x, y, z, radius, below, above }
+        }
         MinecraftAction::PlanBuild { blocks } => BotCommand::PlanBuild {
             blocks: serde_json::from_str::<serde_json::Value>(&blocks)
                 .ok()

@@ -190,6 +190,8 @@ pub enum MinecraftAction {
     },
     /// agent_npc: план стройки (JSON-список блоков) — порядок, временные опоры, материалы; ничего не ставит.
     PlanBuild { blocks: String },
+    /// agent_npc: обзор стройплощадки — карта блоков по слоям вокруг (x,y,z).
+    SiteView { x: i32, y: i32, z: i32, radius: i32, below: i32, above: i32 },
     /// 打开容器：打开世界坐标 (x,y,z) 处的容器（工作台/熔炉/箱子等）。
     OpenContainer { x: i32, y: i32, z: i32 },
     /// 高层自动合成（木链）：采集→2×2→放置工作台→开→3×3，一键造木制品（chest 等）。
