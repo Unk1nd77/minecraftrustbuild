@@ -14,6 +14,7 @@
 """
 import datetime
 import json
+import subprocess
 import math
 import os
 import re
@@ -184,6 +185,28 @@ def clean(text, limit):
     text = EMAIL.sub("[скрыто]", str(text))
     text = "".join(c for c in text if c not in "§<>" and c.isprintable()).strip()
     return text.lstrip("/").strip()[:limit]
+
+
+# Журнал шагов — хозяину в чат игры (только ему, серым), через консоль сервера (tellraw).
+# Выключить: BOT_CHAT_LOG=0.
+CHAT_LOG = os.environ.get("BOT_CHAT_LOG", "1") != "0"
+SERVER_DIR = os.path.expanduser(os.environ.get("BOT_SERVER_DIR", "~/horizon-probe"))
+CJK = re.compile(r"[\u3000-\u9fff\uff00-\uffef]")
+
+
+def owner_log(text):
+    """Строка журнала хозяину в чат. Китайские ответы SeekerCraft не шлём (их пересказывает бот)."""
+    if not CHAT_LOG:
+        return
+    text = clean(text, 200)
+    if CJK.search(text):
+        text = CJK.split(text)[0].rstrip(" :—-") + " …"
+    msg = json.dumps({"text": "[Алекс] " + text, "color": "gray"}, ensure_ascii=False)
+    try:
+        subprocess.run(["horizon-server", "--dir", SERVER_DIR, "cmd", f"tellraw {OWNER} {msg}"],
+                       capture_output=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 LAST_SAID = [0.0]  # время последней реплики бота: окно разговора тянется и от неё
@@ -429,6 +452,7 @@ class Brain:
 
     def run_task(self, task):
         log(f"задача: «{task}»")
+        owner_log(f"задача: «{task[:120]}»")
         self.cancel.clear()
         if not task:
             say("Слушаю.")
@@ -480,6 +504,9 @@ class Brain:
             if text:
                 say(text)
             log(f"шаг {step + 1}: {tool} {args}")
+            short = {k: v for k, v in args.items() if k != "blueprint"}
+            owner_log(f"шаг {step + 1}: {tool} {short if short else ''}"
+                      + (f" ({len(json.loads(args['blueprint'])['blocks'])} блоков)" if "blueprint" in args else ""))
             if tool == "cobble_generator":
                 ok, detail = self.cobble_generator(args)
             elif tool == "mine_repeat":
@@ -490,6 +517,7 @@ class Brain:
             detail = clean(detail, RESULT_MAX)
             time.sleep(1.5)  # описание окружения у бота обновляется раз в секунду: не читать старое
             log(f"  → {'ок' if ok else 'не вышло'}: {detail[:150]}")
+            owner_log(f"  → {'ок' if ok else 'не вышло'}: {detail[:150]}")
             here = scene()
             prompt = (f"Результат шага {tool}: {'успех' if ok else 'НЕ ВЫШЛО'}.\n<<<\n{detail}\n>>>\n"
                       f"Состояние:\n<<<\n{here}\n>>>\nСледующий шаг или done.")
