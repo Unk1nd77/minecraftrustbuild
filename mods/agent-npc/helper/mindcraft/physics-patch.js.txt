@@ -1,0 +1,23 @@
+// Правка Mineflayer 4.39.0, node_modules/mineflayer/lib/plugins/physics.js (в tickPhysics после updatePosition и сразу после него):
+    if (shouldUsePhysics) {
+      updatePosition(now)
+    }
+    // agent_npc: с 1.21.2 клиент отмечает конец такта (ServerboundClientTickEnd); без него сервер
+    // Horizon видит два пакета движения в одном такте и выкидывает («Invalid move player packet»).
+    try { origWrite('tick_end', {}) } catch (e) {}
+    movedThisTick = false
+  }
+
+  // agent_npc: не больше одного пакета движения за такт — лишние (поворот головы вне такта и т. п.)
+  // отбрасываются: позиция абсолютная, следующий такт пришлёт свежую.
+  const MOVE_PACKETS = new Set(['position', 'position_look', 'look', 'flying'])
+  let movedThisTick = false
+  const origWrite = bot._client.write.bind(bot._client)
+  bot._client.write = function (name, data) {
+    if (MOVE_PACKETS.has(name)) {
+      if (movedThisTick) return
+      movedThisTick = true
+    }
+    return origWrite(name, data)
+  }
+

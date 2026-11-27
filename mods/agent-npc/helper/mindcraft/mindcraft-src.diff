@@ -1,0 +1,42 @@
+diff --git a/src/agent/vision/vision_interpreter.js b/src/agent/vision/vision_interpreter.js
+index a43acd2..03cfb25 100644
+--- a/src/agent/vision/vision_interpreter.js
++++ b/src/agent/vision/vision_interpreter.js
+@@ -1,5 +1,6 @@
+ import { Vec3 } from 'vec3';
+-import { Camera } from "./camera.js";
++// agent_npc: камера (библиотека gl) не собирается на маке; зрение выключено (allow_vision: false)
++class Camera { constructor() { throw new Error("vision disabled: gl not available"); } }
+ import fs from 'fs';
+ 
+ export class VisionInterpreter {
+diff --git a/src/mindcraft/mcserver.js b/src/mindcraft/mcserver.js
+index f191eeb..d38bd79 100644
+--- a/src/mindcraft/mcserver.js
++++ b/src/mindcraft/mcserver.js
+@@ -146,7 +146,8 @@ export async function getServer(host, port, version) {
+      if (!isSupported)
+         throw new Error(`MC server was found ${serverString}, but version is unsupported. Supported versions are: ${mc.supportedVersions.join(", ")}.`);
+     else if (version !== "auto" && server.version !== version)
+-        throw new Error(`MC server was found ${serverString}, but version is incorrect. Expected ${version}, but found ${server.version}. Check the server version in settings.js.`);
++        // agent_npc: сервер 26.3 за переводчиком ViaProxy — клиент говорит на 26.1, это нормально
++        console.warn(`MC server ${serverString}: client speaks ${version} via ViaProxy.`);
+     else
+         console.log(`MC server found. ${serverString}`);
+ 
+diff --git a/src/utils/mcdata.js b/src/utils/mcdata.js
+index 2dd2ea5..22666c5 100644
+--- a/src/utils/mcdata.js
++++ b/src/utils/mcdata.js
+@@ -75,7 +75,10 @@ export function initBot(username) {
+     const POSITION_THROTTLE_MS = 50;
+     const originalWrite = bot._client.write.bind(bot._client);
+     bot._client.write = function(name, data) {
+-        if (name === 'position' || name === 'position_look' || name === 'look') {
++        // agent_npc: тормоз выключен — он придерживал пакеты шага таймером, а «конец такта» (tick_end)
++        // уходил сразу; шаг попадал в соседний такт, Horizon видел два шага за такт и кикал
++        // «Invalid move player packet». Mineflayer (physics.js) и так шлёт не больше одного шага за такт.
++        if (false && (name === 'position' || name === 'position_look' || name === 'look')) {
+             const now = Date.now();
+             if (now - lastPositionUpdate < POSITION_THROTTLE_MS) {
+                 // Queue this packet so the last position update is never lost
