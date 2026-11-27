@@ -185,10 +185,25 @@ impl GameTool for BuildTool {
         let mut placed = 0usize;
         let mut temps: Vec<(i32, i32, i32)> = Vec::new();
         let mut failed = false;
+        // agent_npc: бот не должен вставать внутрь будущей постройки (вставал на клетку пола и
+        // загораживал её). Перед каждым блоком — встать за край постройки, напротив блока.
+        let pts: Vec<(i32, i32, i32)> = steps.iter().map(|s| xyz(s)).collect();
+        let (min_x, max_x) = (pts.iter().map(|p| p.0).min().unwrap_or(0), pts.iter().map(|p| p.0).max().unwrap_or(0));
+        let (min_z, max_z) = (pts.iter().map(|p| p.2).min().unwrap_or(0), pts.iter().map(|p| p.2).max().unwrap_or(0));
+        let base_y = pts.iter().map(|p| p.1).min().unwrap_or(0);
         for st in &steps {
             let (x, y, z) = xyz(st);
             let block_id = st.get("block").and_then(|b| b.as_str()).unwrap_or("").to_string();
             let temp = st["temp"] == true;
+            let sides = [
+                (x - min_x + 1, (min_x - 1, z)),
+                (max_x - x + 1, (max_x + 1, z)),
+                (z - min_z + 1, (x, min_z - 1)),
+                (max_z - z + 1, (x, max_z + 1)),
+            ];
+            if let Some((_, (sx, sz))) = sides.iter().min_by_key(|s| s.0) {
+                let _ = _exec_action(&adapter, MinecraftAction::Goto { x: *sx, y: base_y, z: *sz });
+            }
             let place_result = _exec_action(
                 &adapter,
                 MinecraftAction::Place { item: block_id.clone(), x, y, z },
