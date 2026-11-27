@@ -244,6 +244,12 @@ def addressed(msg, talking=False):
     return words[1].strip() if len(words) > 1 else ""
 
 
+def health():
+    """Здоровье бота (0..20) из состояния или None."""
+    m = re.search(r"生命: (\d+)/20", scene() or "")
+    return int(m.group(1)) if m else None
+
+
 def bot_pos(scene_text):
     """Позиция бота из описания состояния SeekerCraft («位置: (x, y, z)») или None."""
     m = re.search(r"位置: \((-?\d+), (-?\d+), (-?\d+)\)", scene_text or "")
@@ -389,11 +395,32 @@ class Brain:
             time.sleep(0.5)
 
     def tool(self, name, args, timeout=TOOL_SECONDS):
-        try:
-            r = http("POST", "/api/bot_tool", {"name": name, "args": args}, timeout=timeout)
-            return bool(r.get("ok")), str(r.get("message") or r.get("error") or "")
-        except (OSError, ValueError) as e:
-            return False, f"бот не ответил: {e}"
+        """Шаг бота. Пока он идёт — следить за здоровьем: бьют — прервать шаг и отбиться."""
+        box = {}
+
+        def call():
+            try:
+                r = http("POST", "/api/bot_tool", {"name": name, "args": args}, timeout=timeout)
+                box["r"] = (bool(r.get("ok")), str(r.get("message") or r.get("error") or ""))
+            except (OSError, ValueError) as e:
+                box["r"] = (False, f"бот не ответил: {e}")
+
+        th = threading.Thread(target=call, daemon=True)
+        th.start()
+        hp0 = health()
+        while th.is_alive():
+            th.join(1.0)
+            if not th.is_alive() or name in ("defend", "attack", "consume"):
+                continue
+            hp = health()
+            if hp0 is not None and hp is not None and hp <= hp0 - 2:
+                http_safe("POST", "/api/goal", {"goal": "стоп: на бота напали"})  # прервать шаг
+                th.join(3.0)
+                _, d = self.tool("defend", {})
+                return False, (f"Шаг {name} прерван: на меня напали (здоровье {hp0}→{hp}). "
+                               f"Отбивался: {clean(d, 150)}. Реши: продолжить, отойти или поесть.")
+            hp0 = max(hp0 or 0, hp or 0) if hp is not None else hp0
+        return box.get("r", (False, "нет ответа"))
 
     def mine_repeat(self, a):
         """Ломать блок в клетке count раз (генератор булыжника). (ok, отчёт)."""
