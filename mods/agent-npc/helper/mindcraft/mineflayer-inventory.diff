@@ -1,0 +1,23 @@
+--- mineflayer/lib/plugins/inventory.js (4.39.0)	2026-11-27 21:11:22
++++ mineflayer/lib/plugins/inventory.js	2026-11-27 21:11:22
+@@ -478,12 +478,18 @@
+     // crafting area, including picking up the result (which consumes the
+     // ingredients). Waiting for that resync on result clicks too keeps
+     // follow-up clicks and close_window from racing ahead of the craft.
++    // agent_npc: когда забирают результат (слот 0), Horizon присылает только израсходованные
++    // ингредиенты, а пустой слот результата — нет; ждём любое обновление окна, иначе 20 с висим.
+     if (window.type === 'minecraft:inventory') {
+-      if (slot >= 0 && slot <= 4) {
++      if (slot === 0) {
++        await once(bot.inventory, 'updateSlot')
++      } else if (slot >= 1 && slot <= 4) {
+         await once(bot.inventory, 'updateSlot:0')
+       }
+     } else if (window.type === 'minecraft:crafting') {
+-      if (slot >= 0 && slot <= 9) {
++      if (slot === 0) {
++        await once(bot.currentWindow, 'updateSlot')
++      } else if (slot >= 1 && slot <= 9) {
+         await once(bot.currentWindow, 'updateSlot:0')
+       }
+     } else if (window.type === 'minecraft:merchant') {
