@@ -1,23 +1,29 @@
 --- mineflayer/lib/plugins/inventory.js (4.39.0)	2026-11-27 21:11:22
-+++ mineflayer/lib/plugins/inventory.js	2026-11-27 21:11:22
-@@ -478,12 +478,18 @@
++++ mineflayer/lib/plugins/inventory.js	2026-11-27 21:38:06
+@@ -478,13 +478,22 @@
      // crafting area, including picking up the result (which consumes the
      // ingredients). Waiting for that resync on result clicks too keeps
      // follow-up clicks and close_window from racing ahead of the craft.
-+    // agent_npc: когда забирают результат (слот 0), Horizon присылает только израсходованные
-+    // ингредиенты, а пустой слот результата — нет; ждём любое обновление окна, иначе 20 с висим.
++    // agent_npc: Horizon шлёт слот результата, только когда результат меняется (ваниль — всегда),
++    // а при взятии результата — лишь израсходованные ингредиенты. Ждём обновления окна, но не
++    // дольше 0,5 с: молчание сервера здесь значит «ничего не изменилось». Итог крафта потом
++    // всё равно сверяется с сервером (_syncWindow в craft.js).
++    const horizonWait = (w, ev) => once(w, ev, 500).catch(() => {})
      if (window.type === 'minecraft:inventory') {
 -      if (slot >= 0 && slot <= 4) {
+-        await once(bot.inventory, 'updateSlot:0')
 +      if (slot === 0) {
-+        await once(bot.inventory, 'updateSlot')
++        await horizonWait(bot.inventory, 'updateSlot')
 +      } else if (slot >= 1 && slot <= 4) {
-         await once(bot.inventory, 'updateSlot:0')
++        await horizonWait(bot.inventory, 'updateSlot:0')
        }
      } else if (window.type === 'minecraft:crafting') {
 -      if (slot >= 0 && slot <= 9) {
+-        await once(bot.currentWindow, 'updateSlot:0')
 +      if (slot === 0) {
-+        await once(bot.currentWindow, 'updateSlot')
++        await horizonWait(bot.currentWindow, 'updateSlot')
 +      } else if (slot >= 1 && slot <= 9) {
-         await once(bot.currentWindow, 'updateSlot:0')
++        await horizonWait(bot.currentWindow, 'updateSlot:0')
        }
      } else if (window.type === 'minecraft:merchant') {
+       const toUpdate = []
