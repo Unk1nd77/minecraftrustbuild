@@ -63,7 +63,15 @@ TOOLS = {
     "consume": {"item": str},
     "build_blueprint": {"name": str, "x": int, "y": int, "z": int},
     "build": {"blueprint": "blocks"},
+    "cobble_generator": {"x": int, "y": int, "z": int},
 }
+# Генератор булыжника — жёсткая схема, вёдра выливает код, не модель (лава модели запрещена).
+# Угол (x,y,z) — первый блок пола (на земле); канал вдоль +X на уровне y+1:
+#   x: вода | яма (вода стекает вниз) | ВЫХОД (булыжник) | лава; вокруг — стенки из булыжника.
+GEN_FLAMMABLE = ("oak_log", "birch_log", "spruce_log", "dark_oak_log", "jungle_log", "acacia_log",
+                 "cherry_log", "oak_leaves", "birch_leaves", "spruce_leaves", "dark_oak_leaves",
+                 "jungle_leaves", "acacia_leaves", "cherry_leaves", "azalea_leaves", "oak_planks")
+GEN_SAFE = 5           # лава не ближе стольких блоков к горючему
 BUILD_MAX = 100        # блоков в одной постройке
 BUILD_SECONDS = 600    # стройка — один долгий шаг
 # Атаковать — только этих (белый список): враждебные мобы и животные на еду. Игроков, жителей,
@@ -109,6 +117,10 @@ SYSTEM = f"""Ты — Алекс, бот-игрок в Minecraft (ник Aleks).
 - build_blueprint {{name, x, y, z}} — построить готовый чертёж с углом в (x,y,z): small_shelter (домик 3x3:
   4 oak_log, 5 oak_planks, crafting_table, furnace), storage_corner (2 chest, crafting_table, furnace, 4 torch),
   torch_pillar (3 cobblestone, torch). Нужные блоки должны быть в инвентаре
+- cobble_generator {{x, y, z}} — построить генератор булыжника: (x,y,z) — клетка ЗЕМЛИ рядом с собой
+  (пол встанет на неё сверху), место 6x3 свободное и ровное, вдали от деревьев (лава поджигает). Нужно в
+  инвентаре: 27 cobblestone, water_bucket, lava_bucket. Вёдра нальёт сам. Ответит, где появляется булыжник —
+  ломай его mine и снова жди 2 секунды
 - build {{blueprint}} — построить по своему списку: blueprint = {{"blocks":[{{"x":..,"y":..,"z":..,"block":"oak_planks"}}, ...]}},
   до {BUILD_MAX} блоков, абсолютные координаты на земле рядом с собой, снизу вверх. Так строй дом, стены, мост
   ОДНИМ шагом (а не place по блоку). Бот сам составит план заранее: порядок снизу вверх, временные опоры
@@ -316,6 +328,51 @@ class Brain:
                         self.tasks.append(clean(task, 300))
             time.sleep(0.5)
 
+    def tool(self, name, args, timeout=TOOL_SECONDS):
+        try:
+            r = http("POST", "/api/bot_tool", {"name": name, "args": args}, timeout=timeout)
+            return bool(r.get("ok")), str(r.get("message") or r.get("error") or "")
+        except (OSError, ValueError) as e:
+            return False, f"бот не ответил: {e}"
+
+    def cobble_generator(self, a):
+        """Генератор булыжника по жёсткой схеме. (ok, отчёт)."""
+        gx, gy, gz = a["x"], a["y"] + 1, a["z"]  # пол — на клетку выше указанной земли
+        state = scene()
+        missing = [i for i in ("water_bucket", "lava_bucket") if i not in state]
+        if missing:
+            return False, "Не хватает: " + ", ".join(missing) + " (ведро = 3 iron_ingot; наполнить — interact у источника)."
+        lava = (gx + 3, gy + 1, gz)
+        for block in GEN_FLAMMABLE:  # лава поджигает горючее рядом
+            _, found = self.tool("search_for_block", {"block": block, "radius": 12})
+            for m in re.finditer(r"@ \((-?\d+),(-?\d+),(-?\d+)\)", found):
+                p = tuple(int(c) for c in m.groups())
+                if max(abs(p[i] - lava[i]) for i in range(3)) <= GEN_SAFE:
+                    return False, f"Проблемы: {block} в {p} близко к лаве — сдвинь генератор от деревьев."
+        blocks = []
+        for dx in range(-1, 5):          # пол 6x3, кроме ямы под второй клеткой канала
+            for dz in (-1, 0, 1):
+                if (dx, dz) != (1, 0):
+                    blocks.append({"x": gx + dx, "y": gy, "z": gz + dz, "block": "cobblestone"})
+        for dx in range(0, 4):           # боковые стенки канала
+            for dz in (-1, 1):
+                blocks.append({"x": gx + dx, "y": gy + 1, "z": gz + dz, "block": "cobblestone"})
+        blocks += [{"x": gx - 1, "y": gy + 1, "z": gz, "block": "cobblestone"},
+                   {"x": gx + 4, "y": gy + 1, "z": gz, "block": "cobblestone"}]
+        ok, r = self.tool("build", {"blueprint": json.dumps({"blocks": blocks})}, BUILD_SECONDS)
+        if not ok:
+            return False, "Рамка не построена: " + r
+        for item, at in (("water_bucket", (gx, gy, gz)), ("lava_bucket", (gx + 3, gy, gz))):
+            self.tool("equip", {"item": item})
+            ok, r = self.tool("interact_block", {"x": at[0], "y": at[1], "z": at[2]})
+            if not ok:
+                return False, f"Рамка готова, но {item} не вылил на ({at[0]},{at[1] + 1},{at[2]}): {r}"
+            time.sleep(1.0)
+        time.sleep(3.0)
+        out = (gx + 2, gy + 1, gz)
+        return True, (f"Генератор готов: вода ({gx},{gy + 1},{gz}), лава {lava}. Булыжник появляется в "
+                      f"{out} — ломай mine {out[0]} {out[1]} {out[2]}, раз в 2 секунды.")
+
     def run_task(self, task):
         log(f"задача: «{task}»")
         self.cancel.clear()
@@ -369,12 +426,11 @@ class Brain:
             if text:
                 say(text)
             log(f"шаг {step + 1}: {tool} {args}")
-            try:
+            if tool == "cobble_generator":
+                ok, detail = self.cobble_generator(args)
+            else:
                 limit = BUILD_SECONDS if tool.startswith("build") else TOOL_SECONDS
-                r = http("POST", "/api/bot_tool", {"name": tool, "args": args}, timeout=limit)
-                ok, detail = bool(r.get("ok")), r.get("message") or r.get("error") or ""
-            except (OSError, ValueError) as e:
-                ok, detail = False, f"бот не ответил: {e}"
+                ok, detail = self.tool(tool, args, limit)
             detail = clean(detail, RESULT_MAX)
             time.sleep(1.5)  # описание окружения у бота обновляется раз в секунду: не читать старое
             log(f"  → {'ок' if ok else 'не вышло'}: {detail[:150]}")
