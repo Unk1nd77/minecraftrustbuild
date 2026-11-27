@@ -19,6 +19,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MODEL = os.environ.get("PROXY_MODEL", "sonnet")
+# Запасная модель, если фильтр безопасности отказал основной (бывает и на обычном тексте).
+FALLBACK_MODEL = os.environ.get("PROXY_FALLBACK_MODEL", "opus")
+REFUSED_TEXT = "Не понял, скажи иначе."
 PORT = int(os.environ.get("PROXY_PORT", "8765"))
 RUN_DIR = os.path.expanduser("~/.cache/agent_npc/run")
 TIMEOUT = 120
@@ -37,7 +40,7 @@ def as_text(content):
     return str(content)
 
 
-def ask_claude(messages):
+def ask_claude(messages, model=MODEL):
     system = "\n\n".join(as_text(m.get("content", "")) for m in messages if m.get("role") == "system")
     convo = []
     for m in messages:
@@ -48,7 +51,7 @@ def ask_claude(messages):
         convo.append(f"[{who}]\n{as_text(m.get('content', ''))}")
     prompt = "\n\n".join(convo) + "\n\n[Ты (бот)]\n"
     os.makedirs(RUN_DIR, exist_ok=True)
-    cmd = ["claude", "-p", "--model", MODEL, "--setting-sources", "", "--strict-mcp-config",
+    cmd = ["claude", "-p", "--model", model, "--setting-sources", "", "--strict-mcp-config",
            "--tools", "", "--no-session-persistence", "--output-format", "json"]
     if system:
         cmd += ["--system-prompt", system]
@@ -102,6 +105,12 @@ class H(BaseHTTPRequestHandler):
             t = time.time()
             try:
                 text, stop = ask_claude(req.get("messages", []))
+                # Отказ фильтра: один раз спросить запасную модель; текст ошибки в игру не отдаём.
+                if stop == "refusal" or text.startswith("API Error"):
+                    log(f"отказ ({stop}): {text[:120]!r}; спрашиваю {FALLBACK_MODEL}")
+                    text, stop = ask_claude(req.get("messages", []), FALLBACK_MODEL)
+                    if stop == "refusal" or text.startswith("API Error"):
+                        text, stop = REFUSED_TEXT, "refusal"
             except subprocess.TimeoutExpired:
                 text, stop = "", "timeout"
             log(f"ответ за {time.time() - t:.1f} с ({stop}): {text[:120]!r}")
