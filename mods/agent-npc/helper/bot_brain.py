@@ -64,6 +64,9 @@ TOOLS = {
     "build_blueprint": {"name": str, "x": int, "y": int, "z": int},
     "build": {"blueprint": "blocks"},
     "cobble_generator": {"x": int, "y": int, "z": int},
+    "interact_block": {"x": int, "y": int, "z": int},
+    "make_obsidian": {"count": int},
+    "site_view": {"x": int, "y": int, "z": int, "radius": int, "below": int, "above": int},
 }
 # Генератор булыжника — жёсткая схема, вёдра выливает код, не модель (лава модели запрещена).
 # Угол (x,y,z) — первый блок пола (на земле); канал вдоль +X на уровне y+1:
@@ -80,10 +83,11 @@ ATTACK_OK = {"zombie", "husk", "drowned", "zombie_villager", "skeleton", "stray"
              "creeper", "slime", "witch", "phantom", "silverfish", "enderman", "pillager",
              "cow", "pig", "sheep", "chicken", "rabbit"}
 # Опасное не ставим и не строим (M2): огонь, лава, взрыв, неломаемое, сыпучее над головой.
-BAD_BLOCKS = {"tnt", "lava", "lava_bucket", "fire", "soul_fire", "flint_and_steel", "fire_charge",
+# 27.11 владелец: вода, лава и огниво нужны для умных построек (генератор, обсидиан, портал) — разрешены,
+# меры безопасности — позже, по необходимости.
+BAD_BLOCKS = {"tnt", "fire", "soul_fire", "fire_charge",
               "bedrock", "barrier", "command_block", "chain_command_block", "repeating_command_block",
-              "structure_block", "jigsaw", "end_crystal", "respawn_anchor", "spawner", "sand", "red_sand",
-              "gravel", "powder_snow_bucket", "water_bucket"}
+              "structure_block", "jigsaw", "end_crystal", "respawn_anchor", "spawner", "powder_snow_bucket"}
 REACH = 64             # координаты шага — не дальше стольких блоков от бота по горизонтали
 Y_RANGE = (-64, 320)
 GIVE_MAX = 64
@@ -121,6 +125,12 @@ SYSTEM = f"""Ты — Алекс, бот-игрок в Minecraft (ник Aleks).
   (пол встанет на неё сверху), место 6x3 свободное и ровное, вдали от деревьев (лава поджигает). Нужно в
   инвентаре: 27 cobblestone, water_bucket, lava_bucket. Вёдра нальёт сам. Ответит, где появляется булыжник —
   ломай его mine и снова жди 2 секунды
+- site_view {{x, y, z, radius, below, above}} — карта стройплощадки по слоям высоты (радиус до 8): ПЕРЕД стройкой
+  посмотри площадку целиком (ровно ли, что мешает, где вода/лава), ПОСЛЕ — проверь, что построилось как задумано
+- interact_block {{x, y, z}} — правый клик по блоку тем, что в руке (сначала equip): наполнить пустое ведро
+  (bucket) у источника воды/лавы, вылить ведро на грань блока, поджечь портал flint_and_steel, открыть дверь
+- make_obsidian {{count}} — отлить обсидиан: с water_bucket в руке найдёт источник лавы рядом, зальёт водой, добудет
+  (нужна diamond_pickaxe — без неё обсидиан не добыть; можно лить прямо в рамку портала и не добывать)
 - build {{blueprint}} — построить по своему списку: blueprint = {{"blocks":[{{"x":..,"y":..,"z":..,"block":"oak_planks"}}, ...]}},
   до {BUILD_MAX} блоков, абсолютные координаты на земле рядом с собой, снизу вверх. Так строй дом, стены, мост
   ОДНИМ шагом (а не place по блоку). Бот сам составит план заранее: порядок снизу вверх, временные опоры
@@ -269,7 +279,7 @@ def parse_step(answer, pos=None):
         args["target"] = OWNER  # не модель решает, кому отдавать и за кем идти
     if tool == "give":
         args["count"] = max(0, min(GIVE_MAX, args.get("count", 0)))
-    missing = [k for k in TOOLS[tool] if k not in args and k not in ("count", "radius", "fuel")
+    missing = [k for k in TOOLS[tool] if k not in args and k not in ("count", "radius", "fuel", "below", "above")
                and not k.startswith("table_")]
     if missing:  # без нужного аргумента шаг негоден (L2)
         return bad
