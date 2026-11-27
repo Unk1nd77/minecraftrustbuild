@@ -470,6 +470,7 @@ class Brain:
         prompt = (f"Прошлые задачи (для контекста):\n{past}\n"
                   f"Новая задача от хозяина: {task}\nСостояние:\n<<<\n{here}\n>>>")
         self.result = "не закончена"
+        self.trail = []  # краткий журнал шагов этой задачи — на случай перезапуска модели
         for step in range(MAX_STEPS + 3):  # +3 на непонятые ответы
             if self.cancel.is_set():
                 http_safe("POST", "/api/bot_tool", {"name": "stop_follow", "args": {}})
@@ -488,6 +489,10 @@ class Brain:
                 if not self.budget():  # повтор тоже ход (L3)
                     say("Я устал, продолжим завтра.")
                     return
+                # новый процесс модели ничего не помнит — повторить задачу и сделанное
+                done_steps = "\n".join(self.trail[-12:]) or "- пока ничего"
+                prompt = (f"Задача от хозяина: {task}\nУже сделано (шаги и итоги):\n{done_steps}\n"
+                          f"Последнее:\n{prompt}")
                 answer = self.model.ask(prompt)
             if answer is None:
                 log("модель не ответила дважды")
@@ -523,6 +528,7 @@ class Brain:
             detail = clean(detail, RESULT_MAX)
             time.sleep(1.5)  # описание окружения у бота обновляется раз в секунду: не читать старое
             log(f"  → {'ок' if ok else 'не вышло'}: {detail[:150]}")
+            self.trail.append(f"- {tool} {json.dumps(short, ensure_ascii=False)[:120]} → {'ок' if ok else 'НЕ ВЫШЛО'}: {detail[:160]}")
             owner_log(f"  → {'ок' if ok else 'не вышло'}: {detail[:150]}")
             here = scene()
             prompt = (f"Результат шага {tool}: {'успех' if ok else 'НЕ ВЫШЛО'}.\n<<<\n{detail}\n>>>\n"
