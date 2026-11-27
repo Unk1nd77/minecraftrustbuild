@@ -1,7 +1,11 @@
 use azalea_client::interact::{
     EntityInteractEvent, StartUseItemEvent, StopUseItemEvent, pick::HitResultComponent,
 };
-use azalea_core::{hit_result::HitResult, position::BlockPos};
+use azalea_core::{
+    direction::Direction,
+    hit_result::HitResult,
+    position::{BlockPos, Vec3},
+};
 use azalea_protocol::packets::game::s_interact::InteractionHand;
 use bevy_ecs::entity::Entity;
 
@@ -28,6 +32,21 @@ impl Client {
             hand: InteractionHand::MainHand,
             force_block: Some(position),
             force_miss: false,
+            force_face: None,
+        });
+    }
+
+    /// agent_npc: right-click the given `face` of the block at `position`, at the point
+    /// `location` (which should lie on that face). A held block is placed into
+    /// `position + face`. Unlike [`Client::block_interact`] (always the top face), this lets a
+    /// block be placed against a side or the bottom of its support.
+    pub fn block_interact_face(&self, position: BlockPos, face: Direction, location: Vec3) {
+        self.ecs.write().write_message(StartUseItemEvent {
+            entity: self.entity,
+            hand: InteractionHand::MainHand,
+            force_block: Some(position),
+            force_miss: false,
+            force_face: Some((face, location)),
         });
     }
 
@@ -57,6 +76,7 @@ impl Client {
             hand: InteractionHand::MainHand,
             force_block: None,
             force_miss: false,
+            force_face: None,
         });
     }
 
@@ -74,6 +94,7 @@ impl Client {
             hand: InteractionHand::MainHand,
             force_block: None,
             force_miss: true,
+            force_face: None,
         });
     }
 

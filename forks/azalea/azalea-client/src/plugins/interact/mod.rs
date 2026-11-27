@@ -190,6 +190,9 @@ pub struct StartUseItemEvent {
     ///
     /// [`ServerboundUseItem`]: azalea_protocol::packets::game::s_use_item::ServerboundUseItem
     pub force_miss: bool,
+    /// agent_npc: with `force_block`, click this face of it at this point
+    /// instead of the default top face (see [`StartUseItemQueued::force_face`]).
+    pub force_face: Option<(Direction, Vec3)>,
 }
 pub fn handle_start_use_item_event(
     mut commands: Commands,
@@ -200,6 +203,7 @@ pub fn handle_start_use_item_event(
             hand: event.hand,
             force_block: event.force_block,
             force_miss: event.force_miss,
+            force_face: event.force_face,
         });
     }
 }
@@ -222,6 +226,9 @@ pub struct StartUseItemQueued {
     pub force_block: Option<BlockPos>,
     /// See [`StartUseItemEvent::force_miss`].
     pub force_miss: bool,
+    /// agent_npc: the face of `force_block` to click and the point on it. `None` keeps the
+    /// default: the top face's centre (or the looked-at hit when it is the top face).
+    pub force_face: Option<(Direction, Vec3)>,
 }
 #[allow(clippy::type_complexity)]
 pub fn handle_start_use_item_queued(
@@ -262,6 +269,18 @@ pub fn handle_start_use_item_queued(
                 inside: false,
                 world_border: false,
                 miss: true,
+            });
+        } else if let (Some(force_block), Some((face, location))) =
+            (start_use_item.force_block, start_use_item.force_face)
+        {
+            // agent_npc: an explicit face — the block goes into force_block + face.
+            hit_result = HitResult::Block(BlockHitResult {
+                location,
+                direction: face,
+                block_pos: force_block,
+                inside: false,
+                world_border: false,
+                miss: false,
             });
         } else if let Some(force_block) = start_use_item.force_block {
             let hit_result_matches = if let HitResult::Block(block_hit_result) = &hit_result {

@@ -298,3 +298,169 @@ impl Debug for ReachBlockPosGoal {
             .finish()
     }
 }
+
+// ── agent_npc: where to stand to place a block ──────────────────────────────
+//
+// Idea from mineflayer-pathfinder's GoalPlaceBlock (MIT) and Baritone's builder (ideas only):
+// stand anywhere the bot does not occupy the target cell (nor cells still to be built), and from
+// whose eyes a face of a support block that touches the target is visible within reach.
+
+/// Eye height of a standing player above its feet.
+pub const EYE_HEIGHT: f64 = 1.62;
+
+/// Points to aim at on `face` of block `support`: the face centre, then four points shifted by
+/// ±0.3 within the face plane.
+pub fn face_points(support: BlockPos, face: azalea_core::direction::Direction) -> [Vec3; 5] {
+    let n = face.normal();
+    let c = support.center();
+    let centre = Vec3::new(
+        c.x + f64::from(n.x) * 0.5,
+        c.y + f64::from(n.y) * 0.5,
+        c.z + f64::from(n.z) * 0.5,
+    );
+    // two axes lying in the face plane
+    let (u, v) = if n.y != 0 {
+        (Vec3::new(1., 0., 0.), Vec3::new(0., 0., 1.))
+    } else if n.x != 0 {
+        (Vec3::new(0., 1., 0.), Vec3::new(0., 0., 1.))
+    } else {
+        (Vec3::new(1., 0., 0.), Vec3::new(0., 1., 0.))
+    };
+    let at = |a: f64, b: f64| Vec3::new(
+        centre.x + u.x * a + v.x * b,
+        centre.y + u.y * a + v.y * b,
+        centre.z + u.z * a + v.z * b,
+    );
+    [centre, at(0.3, 0.), at(-0.3, 0.), at(0., 0.3), at(0., -0.3)]
+}
+
+/// The first point of `face_points(support, face)` that a ray from `eye` hits on exactly that
+/// block and that face, within `reach`.
+pub fn visible_face_point(
+    eye: Vec3,
+    support: BlockPos,
+    face: azalea_core::direction::Direction,
+    reach: f64,
+    chunks: &ChunkStorage,
+) -> Option<Vec3> {
+    let n = face.normal();
+    // the face must look towards the eyes
+    let c = support.center();
+    let to_eye = Vec3::new(eye.x - c.x, eye.y - c.y, eye.z - c.z);
+    if to_eye.x * f64::from(n.x) + to_eye.y * f64::from(n.y) + to_eye.z * f64::from(n.z) <= 0.5 {
+        return None;
+    }
+    for p in face_points(support, face) {
+        let d = Vec3::new(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+        if (d.x * d.x + d.y * d.y + d.z * d.z).sqrt() > reach {
+            continue;
+        }
+        let look = crate::bot::direction_looking_at(eye, p);
+        let hit = azalea_client::interact::pick::pick_block(look, eye, chunks, reach + 0.5);
+        if !hit.miss && hit.block_pos == support && hit.direction == face {
+            return Some(p);
+        }
+    }
+    None
+}
+
+/// Stand so that a block can be placed into `target`: not in `target`, not in `avoid` (cells
+/// still to be built), and some `(support, face)` from `faces` visible from the eyes.
+pub struct PlaceGoal {
+    pub target: BlockPos,
+    /// `(support block, its face that touches target)`.
+    pub faces: Vec<(BlockPos, azalea_core::direction::Direction)>,
+    pub avoid: std::collections::HashSet<BlockPos>,
+    pub reach: f64,
+    pub chunk_storage: ChunkStorage,
+}
+impl PlaceGoal {
+    pub fn new(
+        target: BlockPos,
+        faces: Vec<(BlockPos, azalea_core::direction::Direction)>,
+        avoid: std::collections::HashSet<BlockPos>,
+        chunk_storage: ChunkStorage,
+    ) -> Self {
+        Self { target, faces, avoid, reach: 4.5, chunk_storage }
+    }
+    /// The visible `(support, face, aim point)` for feet at `n`, if any.
+    pub fn visible_from(&self, eye: Vec3) -> Option<(BlockPos, azalea_core::direction::Direction, Vec3)> {
+        self.faces.iter().find_map(|(r, f)| {
+            visible_face_point(eye, *r, *f, self.reach, &self.chunk_storage).map(|p| (*r, *f, p))
+        })
+    }
+}
+impl Goal for PlaceGoal {
+    fn heuristic(&self, n: BlockPos) -> f32 {
+        BlockPosGoal(self.target).heuristic(n)
+    }
+    fn success(&self, n: BlockPos) -> bool {
+        let head = n.up(1);
+        if n == self.target || head == self.target {
+            return false;
+        }
+        if self.avoid.contains(&n) || self.avoid.contains(&head) {
+            return false;
+        }
+        if self.target.distance_squared_to(n) > 36 {
+            return false;
+        }
+        self.visible_from(n.center_bottom().up(EYE_HEIGHT)).is_some()
+    }
+}
+impl Debug for PlaceGoal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PlaceGoal")
+            .field("target", &self.target)
+            .field("faces", &self.faces)
+            .field("avoid", &self.avoid.len())
+            .finish()
+    }
+}
+
+/// Stand so that a fluid source at `pos` can be scooped with an empty bucket: not in it, the
+/// eyes not in it either, and a ray from the eyes to its centre hits that source first.
+pub struct FluidReachGoal {
+    pub pos: BlockPos,
+    pub reach: f64,
+    pub chunk_storage: ChunkStorage,
+}
+impl Goal for FluidReachGoal {
+    fn heuristic(&self, n: BlockPos) -> f32 {
+        BlockPosGoal(self.pos).heuristic(n)
+    }
+    fn success(&self, n: BlockPos) -> bool {
+        if n == self.pos || n.up(1) == self.pos || self.pos.distance_squared_to(n) > 36 {
+            return false;
+        }
+        let eye = n.center_bottom().up(EYE_HEIGHT);
+        fluid_hit(eye, self.pos, self.reach, &self.chunk_storage)
+    }
+}
+impl Debug for FluidReachGoal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("FluidReachGoal").field("pos", &self.pos).finish()
+    }
+}
+
+/// Whether a source-only ray from `eye` towards the centre of `pos` hits the fluid at `pos`.
+pub fn fluid_hit(eye: Vec3, pos: BlockPos, reach: f64, chunks: &ChunkStorage) -> bool {
+    use azalea_physics::clip::{BlockShapeType, ClipContext, FluidPickType, clip};
+    let target = pos.center();
+    let d = Vec3::new(target.x - eye.x, target.y - eye.y, target.z - eye.z);
+    let len = (d.x * d.x + d.y * d.y + d.z * d.z).sqrt();
+    if len > reach || len < 0.01 {
+        return false;
+    }
+    let k = (reach + 0.5) / len;
+    let hit = clip(
+        chunks,
+        ClipContext {
+            from: eye,
+            to: Vec3::new(eye.x + d.x * k, eye.y + d.y * k, eye.z + d.z * k),
+            block_shape_type: BlockShapeType::Outline,
+            fluid_pick_type: FluidPickType::SourceOnly,
+        },
+    );
+    !hit.miss && hit.block_pos == pos
+}
