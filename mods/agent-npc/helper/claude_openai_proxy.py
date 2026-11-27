@@ -38,6 +38,7 @@ MAX_LESSONS = 20
 _last_convo = []          # последний разговор бота (сообщения Mindcraft), для разбора провала
 _lock = threading.Lock()
 _seen_triggers = set()
+_last_reflect = 0.0
 
 
 def log(msg):
@@ -188,8 +189,11 @@ class H(BaseHTTPRequestHandler):
                 _last_convo = messages
                 why = failure_in(messages)
                 key = hashlib.md5(as_text(messages[-1].get("content", "")).encode()).hexdigest() if why else None
-                if why and key not in _seen_triggers:
+                global _last_reflect
+                # Один провал — один разбор: Mindcraft может прислать то же событие в двух запросах подряд.
+                if why and key not in _seen_triggers and time.time() - _last_reflect > 60:
                     _seen_triggers.add(key)
+                    _last_reflect = time.time()
                     reflect_later(why, messages)
                 extra = lessons_text()
                 if extra:
