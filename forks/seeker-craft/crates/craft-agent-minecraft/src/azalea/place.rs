@@ -1619,6 +1619,18 @@ pub async fn fill_bucket(bot: &Client, fluid: &str, pos: Option<BlockPos>) -> Re
     }
     let before = count(bot, full);
     let mut last = String::new();
+    // agent_npc: сначала — любой источник, видный с того места, где стоим (не ходить зря)
+    let start = bot.position().ok();
+    let visible_now = chunks(bot).and_then(|ch| {
+        let p = bot.position().ok()?;
+        let eye = azalea::Vec3::new(p.x, p.y + 1.62, p.z);
+        sources.iter().copied().find(|s| azalea::pathfinder::goals::fluid_hit(eye, *s, 4.5, &ch))
+    });
+    let mut sources = sources;
+    if let Some(v) = visible_now {
+        sources.retain(|s| *s != v);
+        sources.insert(0, v);
+    }
     for src in sources.into_iter().take(3) {
         let at = format!("({},{},{})", src.x, src.y, src.z);
         let ch = chunks(bot).ok_or("мир не загружен")?;
@@ -1631,7 +1643,15 @@ pub async fn fill_bucket(bot: &Client, fluid: &str, pos: Option<BlockPos>) -> Re
             goto_goal(bot, FluidReachGoal { pos: src, reach: 4.5, chunk_storage: ch.clone() }, 10).await;
         }
         if !eye_ok(bot, &ch) {
-            last = format!("не подошёл к источнику {at}");
+            last = format!("не подошёл к источнику {at} (не нашёл места, откуда он виден)");
+            // не бродить: если ушёл дальше 6 блоков от места старта — вернуться
+            if let (Some(st), Ok(now)) = (start, bot.position()) {
+                let far = (st.x - now.x).powi(2) + (st.z - now.z).powi(2) > 36.0;
+                if far {
+                    let back = BlockPos::new(st.x.floor() as i32, st.y.floor() as i32, st.z.floor() as i32);
+                    goto_goal(bot, azalea::pathfinder::goals::BlockPosGoal(back), 15).await;
+                }
+            }
             continue;
         }
         hold(bot, ItemKind::Bucket).await?;
