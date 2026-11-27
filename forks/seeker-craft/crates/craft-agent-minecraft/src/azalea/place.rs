@@ -1542,9 +1542,15 @@ fn find_source(bot: &Client, kind: BlockKind, r: i32, skip: &HashSet<BlockPos>) 
                 if skip.contains(&p) {
                     continue;
                 }
-                // открытый сверху источник (подземные в толще не достать)
+                // источник, к которому есть воздух сверху или сбоку (в толще камня не достать;
+                // лава в пещере под навесом — достаётся сбоку)
+                let open = |q: BlockPos| w.get_block_state(q).is_some_and(|s| s.is_air());
                 if is_source(w.get_block_state(p), kind)
-                    && w.get_block_state(p.up(1)).is_some_and(|s| s.is_air())
+                    && (open(p.up(1))
+                        || open(p.north(1))
+                        || open(p.south(1))
+                        || open(p.east(1))
+                        || open(p.west(1)))
                 {
                     found.push(p);
                 }
