@@ -589,10 +589,16 @@ impl AzaleaBot {
                                         + (cy - *y as f64).powi(2)
                                         + (cz - *z as f64).powi(2))
                                     .sqrt();
-                                    format!(
-                                        "Action output:\nArrived at ({},{},{}). Distance traveled: {:.1}m. Current pos: ({:.0},{:.0},{:.0}).",
-                                        x, y, z, dist, cx, cy, cz
-                                    )
+                                    // agent_npc: честно — «пришёл» только если правда рядом с целью
+                                    if dist > 2.0 {
+                                        format!(
+                                            "Не дошёл до ({},{},{}): стою в ({:.0},{:.0},{:.0}), до цели {:.1} м — путь закрыт \
+                                             (стена, камень, обрыв или вода). Посмотри site_view: что мешает — сломай или обойди.",
+                                            x, y, z, cx, cy, cz, dist
+                                        )
+                                    } else {
+                                        format!("Пришёл к ({},{},{}), стою в ({:.0},{:.0},{:.0}).", x, y, z, cx, cy, cz)
+                                    }
                                 }
                                 BotCommand::Goto { x, y, z } => {
                                     // P66 修复：bot 反复 goto 相邻空气块却都 empty path 超时——
@@ -1970,6 +1976,11 @@ goto ({},{},{}) 失败——bot 头上有方块（可能在地下）。
                             }
                         }
                         BotCommand::BlockInteract { x, y, z } => {
+                            let held_before = bot
+                                .get_held_item()
+                                .ok()
+                                .map(|st| if st.is_empty() { "пусто".to_string() } else { st.kind().to_str().trim_start_matches("minecraft:").to_string() })
+                                .unwrap_or_else(|| "?".to_string());
                             *state.mining_below.lock().unwrap() = false;
                             // P161：水源/岩浆等液体方块用 force_block 右键会被服务端静默拒收
                             // （force_block 构造的 BlockHitResult 方向固定 Up，服务端不识别为
@@ -2164,8 +2175,22 @@ goto ({},{},{}) 失败——bot 头上有方块（可能在地下）。
                             } else {
                                 bot.block_interact(BlockPos::new(x, y, z));
                             }
+                            tokio::time::sleep(Duration::from_millis(500)).await;
+                            let held_after = bot
+                                .get_held_item()
+                                .ok()
+                                .map(|st| if st.is_empty() { "пусто".to_string() } else { st.kind().to_str().trim_start_matches("minecraft:").to_string() })
+                                .unwrap_or_else(|| "?".to_string());
                             if let Some(tx) = &result_tx {
-                                let _ = tx.send(format!("已交互 ({},{},{})", x, y, z));
+                                let note = if held_before == "bucket" && held_after == "bucket" {
+                                    " Ведро осталось пустым: источник отсюда не достать (закрыт блоком, далеко или это текущая жидкость)."
+                                } else {
+                                    ""
+                                };
+                                let _ = tx.send(format!(
+                                    "Клик по ({},{},{}): в руке было {held_before}, стало {held_after}.{note}",
+                                    x, y, z
+                                ));
                             }
                         }
                         BotCommand::TillAndSow { x, y, z, seed } => {

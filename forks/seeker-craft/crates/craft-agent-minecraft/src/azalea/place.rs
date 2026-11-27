@@ -491,7 +491,7 @@ async fn is_block_solid(bot: &Client, pos: BlockPos) -> bool {
     };
     let world = world.read();
     let state = world.get_block_state(pos).unwrap_or_default();
-    !state.is_air()
+    !air_like(state)
 }
 
 /// 检查 pos 处是否为空气。
@@ -502,7 +502,7 @@ async fn is_block_air(bot: &Client, pos: BlockPos) -> bool {
     };
     let world = world.read();
     let state = world.get_block_state(pos).unwrap_or_default();
-    state.is_air()
+    air_like(state)
 }
 
 /// P163：统计背包中指定物品的总数（含 hotbar 与主背包）。
@@ -1544,7 +1544,8 @@ fn find_source(bot: &Client, kind: BlockKind, r: i32, skip: &HashSet<BlockPos>) 
                 }
                 // источник, к которому есть воздух сверху или сбоку (в толще камня не достать;
                 // лава в пещере под навесом — достаётся сбоку)
-                let open = |q: BlockPos| w.get_block_state(q).is_some_and(|s| s.is_air());
+                // agent_npc: в пещерах воздух — cave_air, а BlockState::is_air() узнаёт только air
+                let open = |q: BlockPos| w.get_block_state(q).is_some_and(air_like);
                 if is_source(w.get_block_state(p), kind)
                     && (open(p.up(1))
                         || open(p.north(1))
@@ -1559,6 +1560,33 @@ fn find_source(bot: &Client, kind: BlockKind, r: i32, skip: &HashSet<BlockPos>) 
     }
     // ближние и на нашей высоте — первыми
     found.sort_by_key(|p| p.distance_squared_to(me) + 4 * (p.y - me.y).pow(2));
+    found
+}
+
+/// Воздух любого вида: air, cave_air, void_air (`BlockState::is_air` узнаёт только air).
+fn air_like(s: azalea::block::BlockState) -> bool {
+    s.is_air() || matches!(BlockKind::from(s), BlockKind::CaveAir | BlockKind::VoidAir)
+}
+
+/// agent_npc: источники без воздуха рядом (в толще камня), ближние первыми.
+fn closed_sources(bot: &Client, kind: BlockKind, r: i32) -> Vec<BlockPos> {
+    let Ok(me) = bot.position().map(|p| BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)) else {
+        return vec![];
+    };
+    let Ok(world) = bot.world() else { return vec![] };
+    let w = world.read();
+    let mut found = Vec::new();
+    for dx in -r..=r {
+        for dz in -r..=r {
+            for dy in -8..=8 {
+                let p = BlockPos::new(me.x + dx, me.y + dy, me.z + dz);
+                if is_source(w.get_block_state(p), kind) {
+                    found.push(p);
+                }
+            }
+        }
+    }
+    found.sort_by_key(|p| p.distance_squared_to(me));
     found
 }
 
@@ -1577,7 +1605,17 @@ pub async fn fill_bucket(bot: &Client, fluid: &str, pos: Option<BlockPos>) -> Re
         None => find_source(bot, kind, 32, &HashSet::new()),
     };
     if sources.is_empty() {
-        return Err(format!("рядом (32) нет источника {}", fluid));
+        // agent_npc: честно — есть ли источники, закрытые со всех сторон (до них надо докопаться)
+        let closed = closed_sources(bot, kind, 32);
+        if closed.is_empty() {
+            return Err(format!("в радиусе 32 нет ни одного источника {fluid}"));
+        }
+        let list: Vec<String> = closed.iter().take(4).map(|p| format!("({},{},{})", p.x, p.y, p.z)).collect();
+        return Err(format!(
+            "открытых источников {fluid} нет, но есть закрытые со всех сторон блоками: {} — \
+             сломай блок рядом с источником (сверху или сбоку), чтобы к нему был воздух, и набери снова",
+            list.join(", ")
+        ));
     }
     let before = count(bot, full);
     let mut last = String::new();
