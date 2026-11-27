@@ -1,6 +1,17 @@
 --- mineflayer/lib/plugins/digging.js (4.39.0)	2026-11-27 20:30:23
-+++ mineflayer/lib/plugins/digging.js	2026-11-27 20:30:23
-@@ -155,8 +155,17 @@
++++ mineflayer/lib/plugins/digging.js	2026-11-27 20:55:58
+@@ -126,6 +126,10 @@
+     // Todo: don't wait until lookAt is at middle of the block, but at the edge of it.
+     if (bot.targetDigBlock) bot.stopDigging()
+ 
++    // agent_npc: поворот головы уходит серверу только со следующим тактом физики — ждём его,
++    // иначе удар начинается, пока голова ещё смотрит мимо блока.
++    if (forceLook !== 'ignore') await new Promise(resolve => bot.once('physicsTick', resolve))
++
+     diggingTask = createTask()
+     bot._client.write('block_dig', {
+       status: 0, // start digging
+@@ -155,8 +159,17 @@
        bot.targetDigBlock = null
        bot.targetDigFace = null
        bot.lastDigTime = performance.now()
@@ -19,7 +30,7 @@
  
      const eventName = `blockUpdate:${block.position}`
      bot.on(eventName, onBlockUpdate)
-@@ -194,6 +203,7 @@
+@@ -194,6 +207,7 @@
        // so ignore block update if not air
        // All block update listeners receive (null, null) when the world is unloaded. So newBlock can be null.
        if (newBlock?.type !== 0) return
