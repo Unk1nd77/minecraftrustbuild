@@ -68,7 +68,7 @@ TOOLS = {
     "consume": {"item": str},
     "build_blueprint": {"name": str, "x": int, "y": int, "z": int},
     "build": {"blueprint": "blocks"},
-    "cobble_generator": {"x": int, "y": int, "z": int},
+    # cobble_generator — готовая схема; для проверки сообразительности (27.11) модели не даём.
     "interact_block": {"x": int, "y": int, "z": int},
     "make_obsidian": {"count": int},
     "site_view": {"x": int, "y": int, "z": int, "radius": int, "below": int, "above": int},
@@ -130,10 +130,6 @@ SYSTEM = f"""Ты — Алекс, бот-игрок в Minecraft (ник Aleks).
 - build_blueprint {{name, x, y, z}} — построить готовый чертёж с углом в (x,y,z): small_shelter (домик 3x3:
   4 oak_log, 5 oak_planks, crafting_table, furnace), storage_corner (2 chest, crafting_table, furnace, 4 torch),
   torch_pillar (3 cobblestone, torch). Нужные блоки должны быть в инвентаре
-- cobble_generator {{x, y, z}} — построить генератор булыжника: (x,y,z) — клетка ЗЕМЛИ рядом с собой
-  (пол встанет на неё сверху), место 6x3 свободное и ровное, вдали от деревьев (лава поджигает). Нужно в
-  инвентаре: 27 cobblestone, water_bucket, lava_bucket. Вёдра нальёт сам. Ответит, где появляется булыжник —
-  ломай его mine и снова жди 2 секунды
 - site_view {{x, y, z, radius, below, above}} — карта стройплощадки по слоям высоты (радиус до 8): ПЕРЕД стройкой
   посмотри площадку целиком (ровно ли, что мешает, где вода/лава), ПОСЛЕ — проверь, что построилось как задумано
 - interact_block {{x, y, z}} — правый клик по блоку тем, что в руке (сначала equip): наполнить пустое ведро
