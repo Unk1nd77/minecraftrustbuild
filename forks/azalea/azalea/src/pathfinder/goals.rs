@@ -476,11 +476,35 @@ pub fn fluid_hit(eye: Vec3, pos: BlockPos, reach: f64, chunks: &ChunkStorage) ->
 }
 
 /// agent_npc: подойти ломать блок `target`: в радиусе `radius` от его центра, но не стоять на нём
-/// и не над ним (иначе бот проваливается в сломанную клетку — у генератора туда течёт лава).
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// и не над ним (иначе бот проваливается в сломанную клетку) и не рядом с лавой (у генератора
+/// булыжника лава открыта — бот сгорал).
 pub struct MineGoal {
     pub target: BlockPos,
     pub radius: f32,
+    pub chunk_storage: Option<ChunkStorage>,
+}
+impl Debug for MineGoal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MineGoal").field("target", &self.target).field("radius", &self.radius).finish()
+    }
+}
+impl MineGoal {
+    fn near_lava(&self, n: BlockPos) -> bool {
+        let Some(ch) = &self.chunk_storage else { return false };
+        for dy in -1..=2 {
+            for dx in -1..=1 {
+                for dz in -1..=1 {
+                    let p = BlockPos::new(n.x + dx, n.y + dy, n.z + dz);
+                    if ch.get_block_state(p).is_some_and(|s| {
+                        azalea_registry::builtin::BlockKind::from(s) == azalea_registry::builtin::BlockKind::Lava
+                    }) {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
 }
 impl Goal for MineGoal {
     fn heuristic(&self, n: BlockPos) -> f32 {
@@ -490,6 +514,6 @@ impl Goal for MineGoal {
         if n.x == self.target.x && n.z == self.target.z && n.y >= self.target.y - 1 {
             return false; // в клетке, на ней или над ней
         }
-        RadiusGoal { pos: self.target.center(), radius: self.radius }.success(n)
+        RadiusGoal { pos: self.target.center(), radius: self.radius }.success(n) && !self.near_lava(n)
     }
 }
