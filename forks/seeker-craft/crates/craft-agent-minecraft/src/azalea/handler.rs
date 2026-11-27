@@ -1702,7 +1702,8 @@ goto ({},{},{}) 失败——bot 头上有方块（可能在地下）。
                             let on_top = bot.position().ok().is_some_and(|p| {
                                 p.x.floor() as i32 == mx && p.z.floor() as i32 == mz && p.y.floor() as i32 >= my
                             });
-                            if mine_dist > 2.5 || on_top {
+                            // agent_npc: ломать можно до 4 блоков (сервер — 4.5), подход — так же (MineGoal 3.5).
+                            if mine_dist > 4.0 || on_top {
                                 // P155：mine 靠近看门狗——pathfinder 找不到路径时
                                 // start_goto(RadiusGoal) 永不到达，靠近分支无限循环。
                                 // 连续 120 tick（6s）且 bot 净移动 <1.5 格 → 判定寻路失败。
@@ -1768,7 +1769,7 @@ goto ({},{},{}) 失败——bot 头上有方块（可能在地下）。
                                 // agent_npc: не вставать на ломаемый блок и над ним (провал в лаву генератора)
                                 bot.start_goto(azalea::pathfinder::goals::MineGoal {
                                     target: BlockPos::new(mx, my, mz),
-                                    radius: 2.5,
+                                    radius: 3.5,
                                 });
                                 // P152：靠近分支必须给 result_tx 发中间结果——否则命令结果
                                 // 通道为空，bot_tool 报 "channel is empty"。靠近是异步的，
