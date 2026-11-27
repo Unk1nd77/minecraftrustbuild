@@ -1387,6 +1387,35 @@ pub async fn place_exact(
     if cell_matches(state_at(bot, pos), &item_n) {
         return Ok(format!("{item_n} уже стоит в {}", at(pos)));
     }
+    // agent_npc: бот стоит в этой клетке (ногами или головой) — сначала шагнуть в соседнюю свободную,
+    // не в постройку; не вышло — сразу вернуть ход модели, а не ждать впустую.
+    let occupied = |bot: &Client| {
+        bot.position().ok().is_some_and(|p| {
+            let (bx, by, bz) = (p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+            bx == pos.x && bz == pos.z && (by == pos.y || by + 1 == pos.y)
+        })
+    };
+    if occupied(bot) {
+        if let Ok(p) = bot.position() {
+            let feet = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+            for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)] {
+                let c = BlockPos::new(feet.x + dx, feet.y, feet.z + dz);
+                if avoid.contains(&c) || avoid.contains(&c.up(1)) {
+                    continue;
+                }
+                let free = |q: BlockPos| state_at(bot, q).is_none_or(|s| air_like(s) || is_free_name(&name_of(Some(s))));
+                if free(c) && free(c.up(1)) {
+                    goto_goal(bot, azalea::pathfinder::goals::BlockPosGoal(c), 3).await;
+                    if !occupied(bot) {
+                        break;
+                    }
+                }
+            }
+        }
+        if occupied(bot) {
+            return Err(format!("в клетке {} стоишь ты сам, и рядом некуда шагнуть — отойди или сдвинь постройку", at(pos)));
+        }
+    }
     if bot.get_inventory().ok().map(|inv| count_item_in_inventory(&inv, use_kind)).unwrap_or(0) == 0 {
         return Err(format!("нет в инвентаре: {}", use_kind.to_str().trim_start_matches("minecraft:")));
     }

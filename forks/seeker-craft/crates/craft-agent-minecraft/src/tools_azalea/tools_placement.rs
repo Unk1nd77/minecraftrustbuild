@@ -314,6 +314,12 @@ fn build_loop(
             .min_by_key(|&&i| (cells[i].class, cells[i].p.1, d2(cells[i].p, me)))
         {
             if let Err(e) = place(&cells[i].block, cells[i].p, avoid.clone()) {
+                // agent_npc: «стоишь ты сам» — сразу вернуть ход модели, а не повторять
+                if e.contains("стоишь ты сам") {
+                    fail(i, e.clone(), &mut fails);
+                    stop_reason = e;
+                    break;
+                }
                 fail(i, e, &mut fails);
             }
             continue;
