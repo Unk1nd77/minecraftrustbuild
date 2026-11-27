@@ -373,6 +373,11 @@ class Brain:
         for _ in range(n * 3):
             if got >= n or self.cancel.is_set():
                 break
+            hp = re.search(r"生命: (\d+)/20", scene())
+            if hp and int(hp.group(1)) < 14:  # здоровье не восстанавливается без сытости
+                for food in ("bread", "cooked_beef", "cooked_porkchop", "baked_potato", "apple"):
+                    if self.tool("consume", {"item": food})[0]:
+                        break
             ok, r = self.tool("mine", {"x": a["x"], "y": a["y"], "z": a["z"]})
             if ok and "Mined" in r:
                 got += 1
