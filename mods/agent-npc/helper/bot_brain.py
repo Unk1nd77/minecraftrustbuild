@@ -527,7 +527,10 @@ class Brain:
                 if tool == "build":
                     args = dict(args, seconds=90)  # упёрся — быстрее вернуть ход модели
                 ok, detail = self.tool(tool, args, limit)
-            detail = clean(detail, RESULT_MAX)
+            if tool == "site_view":  # карту отдавать целиком, со строками (иначе модель видит 1 слой)
+                detail = "".join(c for c in detail if c not in "§<>")[:5000]
+            else:
+                detail = clean(detail, RESULT_MAX)
             time.sleep(1.5)  # описание окружения у бота обновляется раз в секунду: не читать старое
             log(f"  → {'ок' if ok else 'не вышло'}: {detail[:150]}")
             self.trail.append(f"- {tool} {json.dumps(short, ensure_ascii=False)[:120]} → {'ок' if ok else 'НЕ ВЫШЛО'}: {detail[:160]}")
