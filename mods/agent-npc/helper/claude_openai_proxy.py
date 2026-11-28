@@ -261,7 +261,7 @@ class H(BaseHTTPRequestHandler):
             reason = str(req.get("reason", "мир откатили: хозяин счёл миссию проваленной"))[:200]
             if not _last_convo:
                 return self.send(200, {"rule": None, "note": "разговора бота ещё не было"})
-            return self.send(200, {"rule": reflect(reason, _last_convo)})
+            return self.send(200, {"rule": reflect(reason, _last_convo, success=bool(req.get("success")))})
         self.send(404, {"error": "not found"})
 
 

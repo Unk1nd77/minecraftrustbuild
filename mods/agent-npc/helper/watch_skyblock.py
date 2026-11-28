@@ -5,7 +5,9 @@
   Успех (слово хозяина): у бота в инвентаре булыжник, а в мире стоят и источник воды, и источник лавы
     (булыжника в начале нет нигде — взяться ему неоткуда, кроме генератора).
   Провал (слово хозяина): пропал источник воды (нет ни воды-источника, ни ведра воды, ни льда),
-    пропал источник лавы (нет ни лавы-источника, ни ведра лавы), бот умер, загорелось дерево, а кирки ещё нет.
+    пропал источник лавы (нет ни лавы-источника, ни ведра лавы), бот умер, загорелось дерево (не трава, две проверки подряд), а кирки ещё нет.
+  После успеха бот сам
+    записывает рецепт (POST /lesson success) и идёт следующая попытка — до WATCH_WINS успехов.
   Кроме того раз в несколько минут Opus смотрит журнал бота и мир и может остановить попытку,
     если успех стал невозможен или бот ходит по кругу. Ещё предел времени на попытку.
 При провале модель бота сама разбирает его (POST /lesson на прокладке; смерть прокладка разбирает сама),
@@ -44,6 +46,9 @@ LESSON_URL = "http://127.0.0.1:8765/lesson"
 # Область острова и пустое место для подсчёта (тот же размер, сдвиг по x).
 X0, Y0, Z0, X1, Y1, Z1 = -10, 40, -10, 15, 80, 15
 DX = 64
+# Дерево чистого сохранения: ствол 4 64 1, крона выше. Огонь «у дерева» — в кроне и в клетках вплотную к стволу.
+TREE_BOXES = [(2, 65, -1, 6, 71, 3), (3, 64, 0, 5, 64, 2)]
+WINS_TO_STOP = int(os.environ.get("WATCH_WINS", "3"))         # сколько успехов — и хватит
 
 
 def log(msg):
@@ -102,6 +107,9 @@ def scan(hz):
         hz.cmd(f"fill {a} air")
         return None
     c = {}
+    # Огонь у дерева — до общего подсчёта огня (тот заменит весь огонь стеклом).
+    c["tree_fire"] = sum(filled(hz.cmd(f"fill {x0 + DX} {y0} {z0} {x1 + DX} {y1} {z1} glass replace minecraft:fire"))
+                         for x0, y0, z0, x1, y1, z1 in TREE_BOXES)
     # Сначала источники: в копии вода и лава потекут через несколько тиков.
     for key, block in [("water_src", "water[level=0]"), ("lava_src", "lava[level=0]"), ("fire", "fire"),
                        ("water", "water"), ("lava", "lava"), ("ice", "ice"), ("oak_log", "oak_log"),
@@ -170,8 +178,8 @@ def judge(world, inv, journal, minutes):
     return None
 
 
-def lesson(reason):
-    req = urllib.request.Request(LESSON_URL, data=json.dumps({"reason": reason}).encode(),
+def lesson(reason, success=False):
+    req = urllib.request.Request(LESSON_URL, data=json.dumps({"reason": reason, "success": success}).encode(),
                                  headers={"content-type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=200) as r:
@@ -230,6 +238,7 @@ def run_attempt(num):
         log(f"попытка {num}: задача отдана")
         start = time.time()
         last_judge = start
+        burning = 0                        # сколько проверок подряд горит дерево без кирки
         while True:
             time.sleep(15)
             if os.path.exists(STOP_FILE):
@@ -253,7 +262,9 @@ def run_attempt(num):
                     (f"; на острове обсидиан: {world['obsidian']}" if world["obsidian"] else ""), False
             if water_total == 0:
                 return "провал", "пропал источник воды (нет ни воды-источника, ни ведра воды, ни льда)", False
-            if world["fire"] > 0 and not pickaxe:
+            # Горит дерево (не трава), а кирки нет — две проверки подряд, чтобы один сбой чтения не обрывал попытку.
+            burning = burning + 1 if world["tree_fire"] > 0 and not pickaxe else 0
+            if burning >= 2:
                 return "провал", "загорелось дерево, а кирки ещё нет", False
             if minutes > ATTEMPT_MIN:
                 return "провал", f"за {ATTEMPT_MIN} минут генератор не построен", False
@@ -270,7 +281,8 @@ def run_attempt(num):
 def main():
     if os.path.exists(STOP_FILE):
         os.remove(STOP_FILE)
-    log(f"наблюдатель: до {MAX_ATTEMPTS} попыток по {ATTEMPT_MIN} мин, судья {JUDGE_MODEL}")
+    log(f"наблюдатель: до {MAX_ATTEMPTS} попыток по {ATTEMPT_MIN} мин, судья {JUDGE_MODEL}, стоп после {WINS_TO_STOP} успехов")
+    wins = 0
     for num in range(1, MAX_ATTEMPTS + 1):
         t0 = time.time()
         result, reason, died = run_attempt(num)
@@ -278,11 +290,17 @@ def main():
                "at": time.strftime("%Y-%m-%d %H:%M")}
         log(f"попытка {num}: {result} — {reason}")
         if result == "успех":
-            out = subprocess.run(["horizon-server", "--dir", SERVER_DIR, "backup", "generator-gotov"],
+            wins += 1
+            out = subprocess.run(["horizon-server", "--dir", SERVER_DIR, "backup", f"generator-gotov-{wins}"],
                                  capture_output=True, text=True).stdout.strip().splitlines()
             log("мир с генератором сохранён: " + (out[-1] if out else "?"))
+            rec["recipe"] = lesson(reason, success=True)   # бот сам записывает, что сработало
+            log(f"рецепт: {rec['recipe']}")
             save_attempt(rec)
-            return 0
+            if wins >= WINS_TO_STOP:
+                log(f"успехов {wins} — наблюдатель закончил")
+                return 0
+            continue
         if result == "стоп":
             save_attempt(rec)
             return 0
