@@ -2,8 +2,8 @@
 """Наблюдатель за ботом на скайблоке (28.11): попытка за попыткой, пока бот сам не построит генератор булыжника.
 
 Попытка: чистое сохранение острова → перезапуск Mindcraft → боту задача от хозяина → каждые ~15 с проверка мира.
-  Успех (слово хозяина): у бота в инвентаре булыжник, а в мире стоят и источник воды, и источник лавы
-    (булыжника в начале нет нигде — взяться ему неоткуда, кроме генератора).
+  Успех (слово хозяина): генератор фармит — бот выломал булыжник в клетке, там по механике вырос новый,
+    и бот выломал его снова в той же клетке (по ответам !digAt); вода и лава на месте.
   Провал (слово хозяина): пропал источник воды (нет ни воды-источника, ни ведра воды, ни льда),
     пропал источник лавы (нет ни лавы-источника, ни ведра лавы), бот умер, загорелось дерево (не трава, две проверки подряд), а кирки ещё нет.
   После успеха бот сам
@@ -17,6 +17,7 @@
 сам остров не трогается. Команды идут через `horizon-server mcp` (одна команда — один тик, ~50 мс).
 
 Запуск:  nohup python3 -u watch_skyblock.py > ~/.cache/agent_npc/watch.log 2>&1 &
+Подхватить идущую попытку без отката:  WATCH_ATTACH=1 WATCH_FIRST=5 nohup python3 -u watch_skyblock.py …
 Стоп:    touch ~/.cache/agent_npc/watch.stop   (или pkill -f watch_skyblock.py)
 """
 import json
@@ -141,6 +142,18 @@ def holdings(hz):
     return inv, both
 
 
+def farmed_cells():
+    """Клетки, где бот ломал булыжник, и сколько раз (по ответам !digAt в журнале Mindcraft)."""
+    try:
+        text = open(os.path.join(MINDCRAFT, "run.log"), encoding="utf-8", errors="replace").read()
+    except OSError:
+        return {}
+    cells = {}
+    for m in re.finditer(r"Broke cobblestone at \((-?\d+), (-?\d+), (-?\d+)\)", text):
+        cells[m.groups()] = cells.get(m.groups(), 0) + 1
+    return cells
+
+
 def bot_journal(n=60):
     """Последние строки журнала Mindcraft: что бот сказал и что ответили команды."""
     try:
@@ -226,17 +239,21 @@ def save_attempt(rec):
         json.dump(all_, f, ensure_ascii=False, indent=1)
 
 
-def run_attempt(num):
-    """Одна попытка. Возвращает ('успех'|'провал'|'стоп', причина, бот_погиб)."""
-    if not restart_world_and_bot():
+def run_attempt(num, attach=False):
+    """Одна попытка. Возвращает ('успех'|'провал'|'стоп', причина, бот_погиб).
+    attach — подхватить уже идущую попытку: без отката, без перезапуска бота и без новой задачи."""
+    if not attach and not restart_world_and_bot():
         return "провал", "бот не зашёл на сервер", False
     hz = HZ()
     try:
         ev = hz.tool("events", since=0, types="death")
         since = ev.get("next", 0)
-        time.sleep(8)                      # бот здоровается после входа
-        say(TASK)
-        log(f"попытка {num}: задача отдана")
+        if attach:
+            log(f"попытка {num}: подхвачена идущая, мир и бот не тронуты")
+        else:
+            time.sleep(8)                  # бот здоровается после входа
+            say(TASK)
+            log(f"попытка {num}: задача отдана")
         start = time.time()
         last_judge = start
         burning = 0                        # сколько проверок подряд горит дерево без кирки
@@ -256,8 +273,12 @@ def run_attempt(num):
             water_total = world["water_src"] + world["ice"] + have.get("water_bucket", 0) + have.get("ice", 0)
             lava_total = world["lava_src"] + have.get("lava_bucket", 0)
             pickaxe = any(k.endswith("_pickaxe") for k in have)
-            if inv.get("cobblestone", 0) >= 1 and world["water_src"] >= 1 and world["lava_src"] >= 1:
-                return "успех", f"булыжник добыт ({inv['cobblestone']}), вода и лава на месте", False
+            # Успех (слово хозяина): генератор фармит — в одной и той же клетке булыжник выломан, вырос снова
+            # и выломан ещё раз; вода и лава на месте. Случайно застывшая лава успехом не считается.
+            twice = [c for c, n in farmed_cells().items() if n >= 2]
+            if twice and world["water_src"] >= 1 and world["lava_src"] >= 1:
+                return "успех", (f"генератор фармит: булыжник в клетке {', '.join(twice[0])} выломан "
+                                 f"{farmed_cells()[twice[0]]} раз, вода и лава на месте"), False
             if lava_total == 0:
                 return "провал", "пропал источник лавы (нет ни лавы-источника, ни ведра лавы)" + \
                     (f"; на острове обсидиан: {world['obsidian']}" if world["obsidian"] else ""), False
@@ -290,9 +311,12 @@ def main():
         os.remove(STOP_FILE)
     log(f"наблюдатель: до {MAX_ATTEMPTS} попыток по {ATTEMPT_MIN} мин, судья {JUDGE_MODEL}, стоп после {WINS_TO_STOP} успехов")
     wins = 0
-    for num in range(1, MAX_ATTEMPTS + 1):
+    attach = os.environ.get("WATCH_ATTACH") == "1"
+    first = int(os.environ.get("WATCH_FIRST", "1"))
+    for num in range(first, MAX_ATTEMPTS + 1):
         t0 = time.time()
-        result, reason, died = run_attempt(num)
+        result, reason, died = run_attempt(num, attach=attach)
+        attach = False
         rec = {"attempt": num, "result": result, "reason": reason, "minutes": round((time.time() - t0) / 60, 1),
                "at": time.strftime("%Y-%m-%d %H:%M")}
         log(f"попытка {num}: {result} — {reason}")
