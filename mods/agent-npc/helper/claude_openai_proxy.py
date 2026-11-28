@@ -34,7 +34,7 @@ TIMEOUT = 120
 DIM = 256
 OWNER = os.environ.get("BOT_OWNER", "Unk1nd77")
 LESSONS_FILE = os.path.expanduser("~/.cache/agent_npc/lessons.json")
-MAX_LESSONS = 20
+MAX_LESSONS = 40
 _last_convo = []          # последний разговор бота (сообщения Mindcraft), для разбора провала
 _lock = threading.Lock()
 _seen_triggers = set()
@@ -199,7 +199,15 @@ class H(BaseHTTPRequestHandler):
                 if extra:
                     messages = [dict(messages[0], content=as_text(messages[0].get("content", "")) + extra)] + messages[1:]
             try:
-                text, stop = ask_claude(messages)
+                try:
+                    text, stop = ask_claude(messages)
+                except subprocess.TimeoutExpired:
+                    text, stop = "", "timeout"
+                # Модель затормозила или ответила пустотой: пустой ответ Mindcraft считает «делать нечего»
+                # и встаёт, поэтому один раз переспрашиваем.
+                if not text.strip():
+                    log(f"пустой ответ ({stop}); переспрашиваю")
+                    text, stop = ask_claude(messages)
                 # Отказ фильтра: один раз спросить запасную модель; текст ошибки в игру не отдаём.
                 if stop == "refusal" or text.startswith("API Error"):
                     log(f"отказ ({stop}): {text[:120]!r}; спрашиваю {FALLBACK_MODEL}")

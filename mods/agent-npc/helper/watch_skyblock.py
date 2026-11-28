@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Наблюдатель за ботом на скайблоке (28.11): попытка за попыткой, пока бот сам не построит генератор булыжника.
+
+Попытка: чистое сохранение острова → перезапуск Mindcraft → боту задача от хозяина → каждые ~15 с проверка мира.
+  Успех (слово хозяина): у бота в инвентаре булыжник, а в мире стоят и источник воды, и источник лавы
+    (булыжника в начале нет нигде — взяться ему неоткуда, кроме генератора).
+  Провал (слово хозяина): пропал источник воды (нет ни воды-источника, ни ведра воды, ни льда),
+    пропал источник лавы (нет ни лавы-источника, ни ведра лавы), бот умер, загорелось дерево, а кирки ещё нет.
+  Кроме того раз в несколько минут Opus смотрит журнал бота и мир и может остановить попытку,
+    если успех стал невозможен или бот ходит по кругу. Ещё предел времени на попытку.
+При провале модель бота сама разбирает его (POST /lesson на прокладке; смерть прокладка разбирает сама),
+мир откатывается, всё начинается заново. Код уроков не пишет. Решение — route/decisions/003-nablyudatel-skyblock.md.
+
+Мир считается так: остров копируется в пустое место сбоку, и там `fill … replace X` говорит, сколько X;
+сам остров не трогается. Команды идут через `horizon-server mcp` (одна команда — один тик, ~50 мс).
+
+Запуск:  nohup python3 -u watch_skyblock.py > ~/.cache/agent_npc/watch.log 2>&1 &
+Стоп:    touch ~/.cache/agent_npc/watch.stop   (или pkill -f watch_skyblock.py)
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SERVER_DIR = os.path.expanduser("~/horizon-probe")
+MINDCRAFT = os.path.expanduser("~/mindcraft")
+NODE = "/Users/dmitriy/.npm/_npx/ebaba8b9e55fd0a9/node_modules/node/bin/node"
+BACKUP = os.environ.get("WATCH_BACKUP", "2026-11-27_19-21-45-skyblock-chisty.zip")
+BOT = "Aleks"
+TASK = os.environ.get("WATCH_TASK", "построй генератор булыжника и добудь из него булыжник")
+JUDGE_MODEL = os.environ.get("WATCH_JUDGE_MODEL", "opus")
+MAX_ATTEMPTS = int(os.environ.get("WATCH_MAX_ATTEMPTS", "20"))
+ATTEMPT_MIN = int(os.environ.get("WATCH_ATTEMPT_MIN", "45"))   # предел попытки, минут
+JUDGE_EVERY = 240                                               # Opus смотрит раз в 4 минуты
+STATE_DIR = os.path.expanduser("~/.cache/agent_npc")
+STOP_FILE = os.path.join(STATE_DIR, "watch.stop")
+ATTEMPTS_FILE = os.path.join(STATE_DIR, "watch_attempts.json")
+LESSON_URL = "http://127.0.0.1:8765/lesson"
+
+# Область острова и пустое место для подсчёта (тот же размер, сдвиг по x).
+X0, Y0, Z0, X1, Y1, Z1 = -10, 40, -10, 15, 80, 15
+DX = 64
+
+
+def log(msg):
+    print(time.strftime("%H:%M:%S"), msg, flush=True)
+
+
+class HZ:
+    """Консоль сервера через `horizon-server mcp` (stdio, JSON-RPC)."""
+
+    def __init__(self):
+        self.p = subprocess.Popen(["horizon-server", "--dir", SERVER_DIR, "mcp"], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.n = 0
+        self.rpc("initialize", {"protocolVersion": "2024-11-05", "capabilities": {},
+                                "clientInfo": {"name": "watch_skyblock", "version": "1"}})
+        self.p.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
+        self.p.stdin.flush()
+
+    def rpc(self, method, params=None):
+        self.n += 1
+        self.p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.n, "method": method, "params": params or {}}) + "\n")
+        self.p.stdin.flush()
+        line = self.p.stdout.readline()
+        if not line:
+            raise RuntimeError("horizon-server mcp закрылся")
+        return json.loads(line)
+
+    def tool(self, name, **args):
+        r = self.rpc("tools/call", {"name": name, "arguments": args})
+        text = r.get("result", {}).get("content", [{}])[0].get("text", "{}")
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"text": text}
+
+    def cmd(self, command):
+        return " ".join(self.tool("run_command", command=command).get("output", []))
+
+    def close(self):
+        try:
+            self.p.kill()
+        except OSError:
+            pass
+
+
+def filled(text):
+    m = re.search(r"filled (\d+) block", text)
+    return int(m.group(1)) if m else 0
+
+
+def scan(hz):
+    """Сколько чего на острове: копия в пустое место, там подсчёт заменой, потом копия стирается."""
+    a = f"{X0 + DX} {Y0} {Z0} {X1 + DX} {Y1} {Z1}"
+    out = hz.cmd(f"clone {X0} {Y0} {Z0} {X1} {Y1} {Z1} {X0 + DX} {Y0} {Z0}")
+    if "cloned" not in out:
+        hz.cmd(f"fill {a} air")
+        return None
+    c = {}
+    # Сначала источники: в копии вода и лава потекут через несколько тиков.
+    for key, block in [("water_src", "water[level=0]"), ("lava_src", "lava[level=0]"), ("fire", "fire"),
+                       ("water", "water"), ("lava", "lava"), ("ice", "ice"), ("oak_log", "oak_log"),
+                       ("cobblestone", "cobblestone"), ("obsidian", "obsidian")]:
+        c[key] = filled(hz.cmd(f"fill {a} glass replace minecraft:{block}"))
+    hz.cmd(f"fill {a} air")
+    return c
+
+
+def items(text):
+    """{'lava_bucket': 1, ...} из ответа `data get` (инвентарь или сундук)."""
+    got = {}
+    for chunk in re.findall(r"\{[^{}]*\}", text):
+        m = re.search(r'id: "minecraft:(\w+)"', chunk)
+        if not m:
+            continue
+        n = re.search(r"count: (\d+)", chunk)
+        got[m.group(1)] = got.get(m.group(1), 0) + (int(n.group(1)) if n else 1)
+    return got
+
+
+def holdings(hz):
+    inv = items(hz.cmd(f"data get entity {BOT} Inventory"))
+    chest = items(hz.cmd("data get block 0 64 4 Items"))
+    both = dict(inv)
+    for k, v in chest.items():
+        both[k] = both.get(k, 0) + v
+    return inv, both
+
+
+def bot_journal(n=60):
+    """Последние строки журнала Mindcraft: что бот сказал и что ответили команды."""
+    try:
+        with open(os.path.join(MINDCRAFT, "run.log"), encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return ""
+    keep = [l for l in lines if l.startswith(f"{BOT} full response") or l.startswith("Agent executed")
+            or "You died" in l or "Action output" in l]
+    return "\n".join(l[:400] for l in keep[-n:])
+
+
+def judge(world, inv, journal, minutes):
+    """Opus решает: продолжать или остановить попытку. Код только передаёт ответ."""
+    system = ("Ты — наблюдатель за ботом Minecraft на скайблоке (маленький остров над пустотой). Задача бота: самому "
+              "построить генератор булыжника (вода и лава текут навстречу и встречаются, появляется булыжник) и "
+              "добыть из него булыжник. Ресурсы на старте: дерево, сундук с ведром лавы и льдом, земля острова. "
+              "Ты не помогаешь боту и не даёшь советов. Ты решаешь одно: продолжать попытку или остановить её. "
+              "Останови, если успех стал невозможен (нечем больше сделать кирку, пропала лава или вода и т. п.) "
+              "или бот явно ходит по кругу без продвижения больше 10 минут. Если сомневаешься — продолжай. "
+              "Ответь одной строкой: ДАЛЬШЕ — или СТОП: короткая причина (по-русски, до 200 знаков).")
+    user = (f"Идёт {minutes:.0f}-я минута попытки.\nМир (число блоков на острове): {json.dumps(world, ensure_ascii=False)}\n"
+            f"Инвентарь бота: {json.dumps(inv, ensure_ascii=False)}\n\nЖурнал бота (последнее):\n{journal}")
+    cmd = ["claude", "-p", "--model", JUDGE_MODEL, "--setting-sources", "", "--strict-mcp-config", "--tools", "",
+           "--no-session-persistence", "--output-format", "json", "--system-prompt", system]
+    run_dir = os.path.join(STATE_DIR, "run")
+    os.makedirs(run_dir, exist_ok=True)
+    try:
+        r = subprocess.run(cmd, input=user, capture_output=True, text=True, timeout=180, cwd=run_dir)
+        text = str(json.loads(r.stdout).get("result", "")).strip()
+    except (subprocess.TimeoutExpired, ValueError):
+        return None
+    first = text.splitlines()[0].strip() if text else ""
+    if first.upper().startswith("СТОП"):
+        return first.split(":", 1)[1].strip() if ":" in first else "наблюдатель остановил попытку"
+    return None
+
+
+def lesson(reason):
+    req = urllib.request.Request(LESSON_URL, data=json.dumps({"reason": reason}).encode(),
+                                 headers={"content-type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=200) as r:
+            return json.loads(r.read()).get("rule")
+    except OSError as e:
+        return f"(разбор не удался: {e})"
+
+
+def restart_world_and_bot():
+    """Чистое сохранение и свежий Mindcraft. Разбор провала — до этого, отдельно."""
+    subprocess.run(["pkill", "-f", "node main.js"])
+    subprocess.run(["pkill", "-f", "init_agent"])
+    out = subprocess.run(["horizon-server", "--dir", SERVER_DIR, "restore", BACKUP, "--yes"],
+                         capture_output=True, text=True).stdout.strip().splitlines()
+    log("откат: " + (out[-1] if out else "?"))
+    time.sleep(3)
+    env = dict(os.environ, OPENAI_API_KEY="local-proxy")
+    with open(os.path.join(MINDCRAFT, "run.log"), "w") as f:
+        subprocess.Popen([NODE, "main.js"], cwd=MINDCRAFT, env=env, stdout=f, stderr=subprocess.STDOUT,
+                         start_new_session=True)
+    for _ in range(60):
+        time.sleep(2)
+        try:
+            if f"{BOT} spawned" in open(os.path.join(MINDCRAFT, "run.log"), errors="replace").read():
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def say(text):
+    subprocess.run([NODE, os.path.join(HERE, "say_to_bot.mjs"), text], timeout=20)
+
+
+def save_attempt(rec):
+    try:
+        with open(ATTEMPTS_FILE, encoding="utf-8") as f:
+            all_ = json.load(f)
+    except (OSError, ValueError):
+        all_ = []
+    all_.append(rec)
+    with open(ATTEMPTS_FILE, "w", encoding="utf-8") as f:
+        json.dump(all_, f, ensure_ascii=False, indent=1)
+
+
+def run_attempt(num):
+    """Одна попытка. Возвращает ('успех'|'провал'|'стоп', причина, бот_погиб)."""
+    if not restart_world_and_bot():
+        return "провал", "бот не зашёл на сервер", False
+    hz = HZ()
+    try:
+        ev = hz.tool("events", since=0, types="death")
+        since = ev.get("next", 0)
+        time.sleep(8)                      # бот здоровается после входа
+        say(TASK)
+        log(f"попытка {num}: задача отдана")
+        start = time.time()
+        last_judge = start
+        while True:
+            time.sleep(15)
+            if os.path.exists(STOP_FILE):
+                return "стоп", "хозяин остановил наблюдателя", False
+            minutes = (time.time() - start) / 60
+            ev = hz.tool("events", since=since, types="death")
+            since = ev.get("next", since)
+            if any(BOT in json.dumps(e, ensure_ascii=False) for e in ev.get("events", [])):
+                return "провал", "бот погиб", True
+            world = scan(hz)
+            if world is None:
+                continue
+            inv, have = holdings(hz)
+            water_total = world["water_src"] + world["ice"] + have.get("water_bucket", 0) + have.get("ice", 0)
+            lava_total = world["lava_src"] + have.get("lava_bucket", 0)
+            pickaxe = any(k.endswith("_pickaxe") for k in have)
+            if inv.get("cobblestone", 0) >= 1 and world["water_src"] >= 1 and world["lava_src"] >= 1:
+                return "успех", f"булыжник добыт ({inv['cobblestone']}), вода и лава на месте", False
+            if lava_total == 0:
+                return "провал", "пропал источник лавы (нет ни лавы-источника, ни ведра лавы)" + \
+                    (f"; на острове обсидиан: {world['obsidian']}" if world["obsidian"] else ""), False
+            if water_total == 0:
+                return "провал", "пропал источник воды (нет ни воды-источника, ни ведра воды, ни льда)", False
+            if world["fire"] > 0 and not pickaxe:
+                return "провал", "загорелось дерево, а кирки ещё нет", False
+            if minutes > ATTEMPT_MIN:
+                return "провал", f"за {ATTEMPT_MIN} минут генератор не построен", False
+            if time.time() - last_judge > JUDGE_EVERY:
+                last_judge = time.time()
+                why = judge(world, inv, bot_journal(), minutes)
+                log(f"наблюдатель ({minutes:.0f} мин): {'СТОП: ' + why if why else 'дальше'}; мир {world}")
+                if why:
+                    return "провал", "наблюдатель остановил: " + why, False
+    finally:
+        hz.close()
+
+
+def main():
+    if os.path.exists(STOP_FILE):
+        os.remove(STOP_FILE)
+    log(f"наблюдатель: до {MAX_ATTEMPTS} попыток по {ATTEMPT_MIN} мин, судья {JUDGE_MODEL}")
+    for num in range(1, MAX_ATTEMPTS + 1):
+        t0 = time.time()
+        result, reason, died = run_attempt(num)
+        rec = {"attempt": num, "result": result, "reason": reason, "minutes": round((time.time() - t0) / 60, 1),
+               "at": time.strftime("%Y-%m-%d %H:%M")}
+        log(f"попытка {num}: {result} — {reason}")
+        if result == "успех":
+            out = subprocess.run(["horizon-server", "--dir", SERVER_DIR, "backup", "generator-gotov"],
+                                 capture_output=True, text=True).stdout.strip().splitlines()
+            log("мир с генератором сохранён: " + (out[-1] if out else "?"))
+            save_attempt(rec)
+            return 0
+        if result == "стоп":
+            save_attempt(rec)
+            return 0
+        if died:
+            time.sleep(40)               # смерть прокладка разбирает сама, по сообщению «You died»
+            rec["rule"] = "(разбор смерти — в прокладке)"
+        else:
+            rec["rule"] = lesson(reason)
+        log(f"урок: {rec['rule']}")
+        save_attempt(rec)
+    log("попытки кончились, генератор не построен")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
