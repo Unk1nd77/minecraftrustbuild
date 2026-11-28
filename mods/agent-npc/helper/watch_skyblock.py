@@ -9,7 +9,7 @@
   После успеха бот сам
     записывает рецепт (POST /lesson success) и идёт следующая попытка — до WATCH_WINS успехов.
   Кроме того раз в несколько минут Opus смотрит журнал бота и мир и может остановить попытку,
-    если успех стал невозможен или бот ходит по кругу. Ещё предел времени на попытку.
+    если успех стал невозможен или бот ходит по кругу. Ещё предел времени на попытку и «встал»: журнал бота молчит 3 мин.
 При провале модель бота сама разбирает его (POST /lesson на прокладке; смерть прокладка разбирает сама),
 мир откатывается, всё начинается заново. Код уроков не пишет. Решение — route/decisions/003-nablyudatel-skyblock.md.
 
@@ -38,6 +38,7 @@ JUDGE_MODEL = os.environ.get("WATCH_JUDGE_MODEL", "opus")
 MAX_ATTEMPTS = int(os.environ.get("WATCH_MAX_ATTEMPTS", "20"))
 ATTEMPT_MIN = int(os.environ.get("WATCH_ATTEMPT_MIN", "45"))   # предел попытки, минут
 JUDGE_EVERY = 240                                               # Opus смотрит раз в 4 минуты
+IDLE_SEC = int(os.environ.get("WATCH_IDLE_SEC", "180"))         # бот молчит столько — встал
 STATE_DIR = os.path.expanduser("~/.cache/agent_npc")
 STOP_FILE = os.path.join(STATE_DIR, "watch.stop")
 ATTEMPTS_FILE = os.path.join(STATE_DIR, "watch_attempts.json")
@@ -266,6 +267,12 @@ def run_attempt(num):
             burning = burning + 1 if world["tree_fire"] > 0 and not pickaxe else 0
             if burning >= 2:
                 return "провал", "загорелось дерево, а кирки ещё нет", False
+            try:
+                quiet = time.time() - os.path.getmtime(os.path.join(MINDCRAFT, "run.log"))
+            except OSError:
+                quiet = 0
+            if quiet > IDLE_SEC:
+                return "провал", f"бот встал: {quiet / 60:.0f} мин ничего не делает и ни о чём не думает", False
             if minutes > ATTEMPT_MIN:
                 return "провал", f"за {ATTEMPT_MIN} минут генератор не построен", False
             if time.time() - last_judge > JUDGE_EVERY:
