@@ -202,10 +202,14 @@ def lesson(reason, success=False):
         return f"(разбор не удался: {e})"
 
 
-def restart_world_and_bot():
-    """Чистое сохранение и свежий Mindcraft. Разбор провала — до этого, отдельно."""
+def stop_bot():
     subprocess.run(["pkill", "-f", "node main.js"])
     subprocess.run(["pkill", "-f", "init_agent"])
+
+
+def restart_world_and_bot():
+    """Чистое сохранение и свежий Mindcraft. Разбор провала — до этого, отдельно."""
+    stop_bot()
     out = subprocess.run(["horizon-server", "--dir", SERVER_DIR, "restore", BACKUP, "--yes"],
                          capture_output=True, text=True).stdout.strip().splitlines()
     log("откат: " + (out[-1] if out else "?"))
@@ -322,6 +326,9 @@ def main():
         log(f"попытка {num}: {result} — {reason}")
         if result == "успех":
             wins += 1
+            if wins >= WINS_TO_STOP:      # слово хозяина: после последнего успеха бота остановить, мир — хозяину
+                stop_bot()
+                log("бот остановлен, мир с генератором оставлен как есть")
             out = subprocess.run(["horizon-server", "--dir", SERVER_DIR, "backup", f"generator-gotov-{wins}"],
                                  capture_output=True, text=True).stdout.strip().splitlines()
             log("мир с генератором сохранён: " + (out[-1] if out else "?"))
