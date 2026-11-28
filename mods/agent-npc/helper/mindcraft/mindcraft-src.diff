@@ -64,10 +64,10 @@ index 5f5bf31..28a7a1c 100644
                  return true;
              }
 diff --git a/src/agent/commands/actions.js b/src/agent/commands/actions.js
-index 07a0c5d..5947d9d 100644
+index 07a0c5d..0e908c5 100644
 --- a/src/agent/commands/actions.js
 +++ b/src/agent/commands/actions.js
-@@ -307,6 +307,19 @@ export const actionsList = [
+@@ -307,6 +307,31 @@ export const actionsList = [
              await skills.placeBlock(agent.bot, type, pos.x, pos.y, pos.z);
          })
      },
@@ -82,6 +82,18 @@ index 07a0c5d..5947d9d 100644
 +        },
 +        perform: runAsAction(async (agent, item, x, y, z) => {
 +            await skills.placeAt(agent.bot, item, x, y, z);
++        })
++    },
++    {
++        name: '!digAt',
++        description: 'Break the exact block x,y,z while standing where you are (within 4.5 blocks, visible). Does not walk. Refuses to break the block you stand on. Use !lookAround first to choose the block. Reports where the dropped item landed.',
++        params: {
++            'x': { type: 'int', description: 'The x coordinate of the block.', domain: [-Infinity, Infinity] },
++            'y': { type: 'int', description: 'The y coordinate of the block.', domain: [-64, 320] },
++            'z': { type: 'int', description: 'The z coordinate of the block.', domain: [-Infinity, Infinity] }
++        },
++        perform: runAsAction(async (agent, x, y, z) => {
++            await skills.digAt(agent.bot, x, y, z);
 +        })
 +    },
      {
@@ -106,10 +118,10 @@ index ad5b701..1457b60 100644
          name: "!nearbyBlocks",
          description: "Get the blocks near the bot.",
 diff --git a/src/agent/library/skills.js b/src/agent/library/skills.js
-index a875ce7..cf06a46 100644
+index a875ce7..cf4cb3f 100644
 --- a/src/agent/library/skills.js
 +++ b/src/agent/library/skills.js
-@@ -2091,3 +2091,59 @@ export async function useToolOn(bot, toolName, targetName) {
+@@ -2091,3 +2091,106 @@ export async function useToolOn(bot, toolName, targetName) {
      log(bot, `Used ${toolName} on ${block.name}.`);
      return true;
   }
@@ -117,6 +129,53 @@ index a875ce7..cf06a46 100644
 +
 +// agent_npc: поставить блок или вылить ведро в ТОЧНУЮ клетку, стоя на месте (без подхода вплотную).
 +// Где ставить, решает модель (по !lookAround); здесь — только честное исполнение и честный ответ.
++export async function digAt(bot, x, y, z) {
++    // Сломать ровно блок x,y,z, стоя на месте. Не ходит. Отказывает, если блок держит самого бота.
++    const t = new Vec3(Math.floor(x), Math.floor(y), Math.floor(z));
++    const block = bot.blockAt(t);
++    if (!block) { log(bot, `The cell ${t} is not loaded.`); return false; }
++    const soft = ['air', 'cave_air', 'void_air', 'water', 'lava'];
++    if (soft.includes(block.name)) { log(bot, `There is no block to break at ${t}: it is ${block.name}.`); return false; }
++    const p = bot.entity.position;
++    const standY = Math.floor(p.y) - 1;
++    const under = new Set();
++    for (const dx of [-0.3, 0.3]) for (const dz of [-0.3, 0.3])
++        under.add(`${Math.floor(p.x + dx)},${standY},${Math.floor(p.z + dz)}`);
++    if (under.has(`${t.x},${t.y},${t.z}`)) {
++        log(bot, `Refused: ${block.name} at ${t} is the block you are standing on. Breaking it would drop you. Stand elsewhere first.`);
++        return false;
++    }
++    const feet = p.floored();
++    if (t.equals(feet) || t.equals(feet.offset(0, 1, 0))) { log(bot, `The block ${t} is in your own cell.`); return false; }
++    const eye = p.offset(0, 1.62, 0);
++    const dist = eye.distanceTo(t.offset(0.5, 0.5, 0.5));
++    if (dist > 4.5) { log(bot, `The block ${t} is too far (${dist.toFixed(1)} blocks, reach is 4.5); move closer first.`); return false; }
++    let seen = false;
++    for (const f of [[0.5, 1, 0.5], [0.5, 0.5, 0], [0.5, 0.5, 1], [0, 0.5, 0.5], [1, 0.5, 0.5], [0.5, 0, 0.5]]) {
++        await bot.lookAt(t.offset(f[0], f[1], f[2]), true);
++        await new Promise(resolve => bot.once('physicsTick', resolve));
++        const hit = bot.blockAtCursor(5);
++        if (hit && hit.position.equals(t)) { seen = true; break; }
++    }
++    if (!seen) { log(bot, `Cannot see the block ${t} from here: another block is in the way. Try another spot.`); return false; }
++    if (bot.game.gameMode !== 'creative') {
++        await bot.tool.equipForBlock(block);
++        if (!block.canHarvest(bot.heldItem ? bot.heldItem.type : null)) { log(bot, `You lack the right tool to get ${block.name}.`); return false; }
++    }
++    try { await bot.dig(block, 'ignore'); }
++    catch (err) { log(bot, `Could not break ${block.name} at ${t}: ${err.message}`); return false; }
++    await new Promise(resolve => setTimeout(resolve, 1000));
++    const drop = bot.nearestEntity(e => e.name === 'item' && e.position.distanceTo(t.offset(0.5, 0.5, 0.5)) < 3);
++    let where = 'No dropped item is visible near it (picked up or nothing dropped).';
++    if (drop) {
++        const d = drop.position;
++        where = d.y < t.y - 1.5 ? `The dropped item is falling (y ${d.y.toFixed(1)}): probably lost into the void.`
++            : `The dropped item lies at (${d.x.toFixed(1)}, ${d.y.toFixed(1)}, ${d.z.toFixed(1)}); walk next to it to pick it up.`;
++    }
++    log(bot, `Broke ${block.name} at ${t}. ${where}`);
++    return true;
++}
++
 +export async function placeAt(bot, itemName, x, y, z) {
 +    const t = new Vec3(Math.floor(x), Math.floor(y), Math.floor(z));
 +    let item = itemName === 'water' ? 'water_bucket' : itemName === 'lava' ? 'lava_bucket' : itemName;
