@@ -8,6 +8,9 @@ Mindcraft умеет ходить к модели по OpenAI-совместим
 Запуск: python3 mods/agent-npc/helper/claude_openai_proxy.py   (слушает только 127.0.0.1:8765)
 Переменные: PROXY_MODEL (sonnet), PROXY_PORT (8765).
 
+Рецепт (28.11): слово владельца «успех» в чате — модель так же разбирает журнал и записывает себе рецепт
+того, что сработало (в том же файле, kind=recipe, в подсказке отдельным списком).
+
 Уроки (27.11): при провале — смерть бота («You died at…»), слово владельца «провал» в чате или
 POST /lesson (так зовёт reset_skyblock.sh перед откатом) — модель получает журнал своих последних
 действий и сама выводит одно правило себе. Правила лежат в ~/.cache/agent_npc/lessons.json и
@@ -63,17 +66,32 @@ def load_lessons():
 
 def lessons_text():
     items = load_lessons()
-    if not items:
-        return ""
-    lines = "\n".join(f"- {x['rule']}" for x in items)
-    return ("\n\nТвои уроки из прошлых провалов (ты сам их вывел; соблюдай, они важнее привычек):\n"
-            + lines)
+    rules = [x for x in items if x.get("kind") != "recipe"]
+    recipes = [x for x in items if x.get("kind") == "recipe"]
+    out = ""
+    if rules:
+        out += ("\n\nТвои уроки из прошлых провалов (ты сам их вывел; соблюдай, они важнее привычек):\n"
+                + "\n".join(f"- {x['rule']}" for x in rules))
+    if recipes:
+        out += ("\n\nЧто у тебя уже получилось (твой рецепт, ты сам его записал после успеха; повторяй его):\n"
+                + "\n".join(f"- {x['rule']}" for x in recipes))
+    return out
 
 
 def is_bot_request(messages):
     """Запрос «разговорного» мозга бота (не сводка памяти и не другое)."""
     first = as_text(messages[0].get("content", "")) if messages else ""
     return "Minecraft bot named" in first and "Summarize your old memory" not in first
+
+
+def success_in(messages):
+    """Слово владельца «успех» в последнем сообщении."""
+    if not messages:
+        return None
+    last = as_text(messages[-1].get("content", ""))
+    if re.search(rf"(^|\n){re.escape(OWNER)}:\s*успех\b", last, re.IGNORECASE):
+        return "хозяин сказал «успех» — миссия выполнена"
+    return None
 
 
 def failure_in(messages):
@@ -88,11 +106,20 @@ def failure_in(messages):
     return None
 
 
-def reflect(reason, messages):
-    """Модель сама разбирает провал и выводит одно правило; код только сохраняет ответ."""
+def reflect(reason, messages, success=False):
+    """Модель сама разбирает провал (или успех) и выводит одно правило (или рецепт); код только сохраняет ответ."""
     convo = "\n\n".join(f"[{m.get('role')}] {as_text(m.get('content', ''))[:1500]}"
                          for m in messages[1:][-30:])
     old = "\n".join(f"- {x['rule']}" for x in load_lessons()) or "(пока нет)"
+    if success:
+        system = ("Ты — бот Minecraft по имени Aleks. Только что у тебя получилось выполнить миссию. Ниже — журнал "
+                  "твоих последних сообщений, команд и их результатов. Найди, какие ТВОИ действия и в каком порядке "
+                  "привели к успеху, и запиши себе ОДИН короткий рецепт, чтобы повторить его (до 300 знаков, "
+                  "по-русски): шаги по порядку и что в них было важно, без привязки к точным координатам. "
+                  "Если из журнала не видно, что сработало, ответь ровно: НЕТ.\n\nТвои уроки и рецепты:\n" + old)
+        msgs = [{"role": "system", "content": system},
+                {"role": "user", "content": f"Успех: {reason}\n\nЖурнал:\n{convo}\n\nТвой рецепт:"}]
+        return _save_reflection(reason, msgs, "recipe")
     system = ("Ты — бот Minecraft по имени Aleks. Только что случился провал. Ниже — журнал твоих последних "
               "сообщений, команд и их результатов. Найди, какие ТВОИ действия (или их отсутствие) привели к "
               "провалу, и выведи себе ОДНО короткое правило на будущее (до 200 знаков, по-русски): общее, "
@@ -100,15 +127,22 @@ def reflect(reason, messages):
               "не в твоих действиях или нового урока нет — ответь ровно: НЕТ.\n\nУже есть уроки:\n" + old)
     msgs = [{"role": "system", "content": system},
             {"role": "user", "content": f"Провал: {reason}\n\nЖурнал:\n{convo}\n\nТвоё правило:"}]
+    return _save_reflection(reason, msgs, "rule")
+
+
+def _save_reflection(reason, msgs, kind):
     text, stop = ask_claude(msgs)
     rule = text.strip().strip('"').strip()
-    log(f"разбор провала ({reason[:60]}): {rule[:200]!r}")
+    log(f"разбор {'успеха' if kind == 'recipe' else 'провала'} ({reason[:60]}): {rule[:200]!r}")
     if stop == "refusal" or not rule or rule.upper().startswith("НЕТ") or rule.startswith("API Error"):
         return None
     rule = rule[:300]
     with _lock:
         items = load_lessons()
-        items.append({"rule": rule, "reason": reason[:200], "at": time.strftime("%Y-%m-%d %H:%M")})
+        rec = {"rule": rule, "reason": reason[:200], "at": time.strftime("%Y-%m-%d %H:%M")}
+        if kind == "recipe":
+            rec["kind"] = "recipe"
+        items.append(rec)
         items = items[-MAX_LESSONS:]
         os.makedirs(os.path.dirname(LESSONS_FILE), exist_ok=True)
         with open(LESSONS_FILE, "w", encoding="utf-8") as f:
@@ -116,8 +150,8 @@ def reflect(reason, messages):
     return rule
 
 
-def reflect_later(reason, messages):
-    threading.Thread(target=reflect, args=(reason, list(messages)), daemon=True).start()
+def reflect_later(reason, messages, success=False):
+    threading.Thread(target=reflect, args=(reason, list(messages), success), daemon=True).start()
 
 
 def ask_claude(messages, model=MODEL):
@@ -187,14 +221,15 @@ class H(BaseHTTPRequestHandler):
             if is_bot_request(messages):
                 global _last_convo
                 _last_convo = messages
-                why = failure_in(messages)
+                won = success_in(messages)
+                why = won or failure_in(messages)
                 key = hashlib.md5(as_text(messages[-1].get("content", "")).encode()).hexdigest() if why else None
                 global _last_reflect
-                # Один провал — один разбор: Mindcraft может прислать то же событие в двух запросах подряд.
+                # Один провал (успех) — один разбор: Mindcraft может прислать то же событие в двух запросах подряд.
                 if why and key not in _seen_triggers and time.time() - _last_reflect > 60:
                     _seen_triggers.add(key)
                     _last_reflect = time.time()
-                    reflect_later(why, messages)
+                    reflect_later(why, messages, success=bool(won))
                 extra = lessons_text()
                 if extra:
                     messages = [dict(messages[0], content=as_text(messages[0].get("content", "")) + extra)] + messages[1:]
