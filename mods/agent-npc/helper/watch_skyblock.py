@@ -130,7 +130,7 @@ def cell_layout(hz, x, y, z):
     """Что стоит в клетке фарма и вокруг неё (на копии острова, настоящий мир не трогается). Для рецепта."""
     x, y, z = int(x), int(y), int(z)
     if "cloned" not in hz.cmd(f"clone {x-1} {y-1} {z-1} {x+1} {y+1} {z+1} {x-1+DX} {y-1} {z-1}"):
-        return ""
+        return []
     names = [("источник воды", "water[level=0]"), ("текущая вода", "water"), ("источник лавы", "lava[level=0]"),
              ("текущая лава", "lava"), ("булыжник", "cobblestone"), ("обсидиан", "obsidian"), ("лёд", "ice"),
              ("воздух", "air")]
@@ -144,9 +144,24 @@ def cell_layout(hz, x, y, z):
             if filled(hz.cmd(f"fill {c} {c} glass replace minecraft:{block}")):
                 what = name
                 break
-        out.append(f"{label}: {what}")
+        out.append((label, what))
     hz.cmd(f"fill {x-1+DX} {y-1} {z-1} {x+1+DX} {y+1} {z+1} air")
-    return "; ".join(out)
+    return out
+
+
+def cell_layout_seen(hz, x, y, z, times=5, gap=1.5):
+    """Схема за несколько проверок подряд: вода и лава текут волнами, один снимок бывает неполным."""
+    seen = {}
+    for i in range(times):
+        for label, what in (cell_layout(hz, x, y, z) or []):
+            got = seen.setdefault(label, [])
+            if what not in got:
+                got.append(what)
+        if i < times - 1:
+            time.sleep(gap)
+    if not seen:
+        return ""
+    return f"за {times} проверок по {gap} с: " + "; ".join(f"{k}: {' / '.join(v)}" for k, v in seen.items())
 
 
 def items(text):
@@ -309,7 +324,7 @@ def run_attempt(num, attach=False):
             # и выломан ещё раз; вода и лава на месте. Случайно застывшая лава успехом не считается.
             twice = [c for c, n in farmed_cells().items() if n >= 2]
             if twice and world["water_src"] >= 1 and world["lava_src"] >= 1:
-                layout = cell_layout(hz, *twice[0])
+                layout = cell_layout_seen(hz, *twice[0])
                 return "успех", (f"генератор фармит: булыжник в клетке {', '.join(twice[0])} выломан "
                                  f"{farmed_cells()[twice[0]]} раз, вода и лава на месте"
                                  + (f". Что вокруг этой клетки сейчас — {layout}" if layout else "")), False
@@ -351,7 +366,10 @@ def main():
     if os.path.exists(STOP_FILE):
         os.remove(STOP_FILE)
     log(f"наблюдатель: до {MAX_ATTEMPTS} попыток по {ATTEMPT_MIN} мин, судья {JUDGE_MODEL}, стоп после {WINS_TO_STOP} успехов")
-    wins = 0
+    # Слово хозяина 29.11: отдавать мир, когда бот умеет приходить к результату, а не повторять одни шаги.
+    # Признак: успехов WINS_TO_STOP, и генераторы были не в одной и той же клетке.
+    cells = [c for c in os.environ.get("WATCH_PREV_CELLS", "").split(";") if c]
+    wins = len(cells)
     attach = os.environ.get("WATCH_ATTACH") == "1"
     first = int(os.environ.get("WATCH_FIRST", "1"))
     for num in range(first, MAX_ATTEMPTS + 1):
@@ -363,7 +381,10 @@ def main():
         log(f"попытка {num}: {result} — {reason}")
         if result == "успех":
             wins += 1
-            if wins >= WINS_TO_STOP:      # слово хозяина: после последнего успеха бота остановить, мир — хозяину
+            m = re.search(r"в клетке (-?\d+, -?\d+, -?\d+)", reason)
+            cells.append(m.group(1) if m else "?")
+            done = wins >= WINS_TO_STOP and len(set(cells)) >= 2
+            if done:      # слово хозяина: после последнего успеха бота остановить, мир — хозяину
                 stop_bot()
                 log("бот остановлен, мир с генератором оставлен как есть")
             out = subprocess.run(["horizon-server", "--dir", SERVER_DIR, "backup", f"generator-gotov-{wins}"],
@@ -372,8 +393,8 @@ def main():
             rec["recipe"] = lesson(reason, success=True)   # бот сам записывает, что сработало
             log(f"рецепт: {rec['recipe']}")
             save_attempt(rec)
-            if wins >= WINS_TO_STOP:
-                log(f"успехов {wins} — наблюдатель закончил")
+            if done:
+                log(f"успехов {wins}, клетки генераторов: {' | '.join(cells)} — наблюдатель закончил")
                 return 0
             continue
         if result == "стоп":
