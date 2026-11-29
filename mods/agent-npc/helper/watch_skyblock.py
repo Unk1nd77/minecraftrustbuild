@@ -35,10 +35,11 @@ NODE = "/Users/dmitriy/.npm/_npx/ebaba8b9e55fd0a9/node_modules/node/bin/node"
 BACKUP = os.environ.get("WATCH_BACKUP", "2026-11-27_19-21-45-skyblock-chisty.zip")
 BOT = "Aleks"
 # Цель — каким должен быть результат, а не шаги (слово хозяина 29.11: бот сам ищет, как к нему прийти).
+# Без «!» в тексте: команду из сообщения хозяина Mindcraft выполняет сам, а само сообщение модели не отдаёт.
 TASK = os.environ.get("WATCH_TASK", (
     "Построй генератор булыжника. Он готов, когда есть клетка, в которую с одной стороны течёт вода, а с другой — "
     "лава; источники воды и лавы друг друга не касаются; ты ломаешь булыжник в этой клетке, и он появляется там "
-    "снова. Как построить — решай сам. Проверить, что у тебя получается, можно командой !checkGenerator."))
+    "снова. Как построить — решай сам. Проверить, что у тебя получается, можно своей командой checkGenerator (с восклицательным знаком впереди)."))
 JUDGE_MODEL = os.environ.get("WATCH_JUDGE_MODEL", "opus")
 MAX_ATTEMPTS = int(os.environ.get("WATCH_MAX_ATTEMPTS", "20"))
 ATTEMPT_MIN = int(os.environ.get("WATCH_ATTEMPT_MIN", "45"))   # предел попытки, минут
@@ -325,7 +326,14 @@ def run_attempt(num, attach=False):
                 quiet = time.time() - os.path.getmtime(os.path.join(MINDCRAFT, "run.log"))
             except OSError:
                 quiet = 0
-            if quiet > IDLE_SEC:
+            # Бот ждёт ответа мозга (запрос к модели с переспросом идёт до 8 мин) — это не «встал».
+            try:
+                with open(os.path.join(MINDCRAFT, "run.log"), errors="replace") as f:
+                    tail = [l for l in f.read().splitlines() if l.strip()][-1:]
+            except OSError:
+                tail = []
+            waiting = bool(tail) and tail[0].startswith("Awaiting openai api response")
+            if quiet > IDLE_SEC and not (waiting and quiet < 600):
                 return "провал", f"бот встал: {quiet / 60:.0f} мин ничего не делает и ни о чём не думает", False
             if minutes > ATTEMPT_MIN:
                 return "провал", f"за {ATTEMPT_MIN} минут генератор не построен", False
