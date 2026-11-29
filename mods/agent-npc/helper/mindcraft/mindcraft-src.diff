@@ -64,10 +64,10 @@ index 5f5bf31..28a7a1c 100644
                  return true;
              }
 diff --git a/src/agent/commands/actions.js b/src/agent/commands/actions.js
-index 07a0c5d..0e908c5 100644
+index 07a0c5d..5b72ce0 100644
 --- a/src/agent/commands/actions.js
 +++ b/src/agent/commands/actions.js
-@@ -307,6 +307,31 @@ export const actionsList = [
+@@ -307,6 +307,39 @@ export const actionsList = [
              await skills.placeBlock(agent.bot, type, pos.x, pos.y, pos.z);
          })
      },
@@ -96,6 +96,14 @@ index 07a0c5d..0e908c5 100644
 +            await skills.digAt(agent.bot, x, y, z);
 +        })
 +    },
++    {
++        name: '!checkGenerator',
++        description: 'Look at the water, lava, cobblestone and obsidian around you (10 blocks) and report facts: where the sources are, whether a water source touches lava, which flow goes off the surface, and which cobblestone has water and lava next to it. Does not move or change anything.',
++        params: {},
++        perform: runAsAction(async (agent) => {
++            await skills.checkGenerator(agent.bot);
++        })
++    },
      {
          name: '!attack',
          description: 'Attack and kill the nearest entity of a given type.',
@@ -118,10 +126,10 @@ index ad5b701..1457b60 100644
          name: "!nearbyBlocks",
          description: "Get the blocks near the bot.",
 diff --git a/src/agent/library/skills.js b/src/agent/library/skills.js
-index a875ce7..cf4cb3f 100644
+index a875ce7..25a1a5d 100644
 --- a/src/agent/library/skills.js
 +++ b/src/agent/library/skills.js
-@@ -2091,3 +2091,106 @@ export async function useToolOn(bot, toolName, targetName) {
+@@ -2091,3 +2091,152 @@ export async function useToolOn(bot, toolName, targetName) {
      log(bot, `Used ${toolName} on ${block.name}.`);
      return true;
   }
@@ -129,6 +137,52 @@ index a875ce7..cf4cb3f 100644
 +
 +// agent_npc: поставить блок или вылить ведро в ТОЧНУЮ клетку, стоя на месте (без подхода вплотную).
 +// Где ставить, решает модель (по !lookAround); здесь — только честное исполнение и честный ответ.
++export async function checkGenerator(bot, radius = 10) {
++    // Только факты о воде, лаве и булыжнике вокруг: где источники, касаются ли они, где они встречаются.
++    // Ничего не делает и не советует, как строить.
++    const names = ['water', 'lava', 'cobblestone', 'obsidian', 'ice'];
++    const ids = names.map(n => bot.registry.blocksByName[n]?.id).filter(x => x !== undefined);
++    const found = bot.findBlocks({ matching: ids, maxDistance: radius, count: 2000 });
++    const kind = (b) => {
++        if (!b) return 'none';
++        if (b.name === 'water' || b.name === 'lava') {
++            const lvl = Number(b.getProperties().level ?? 0);
++            return b.name + (lvl === 0 ? '_source' : '_flow');
++        }
++        return b.name;
++    };
++    const at = (v) => kind(bot.blockAt(v));
++    const pos = (v) => `(${v.x}, ${v.y}, ${v.z})`;
++    const by = {};
++    for (const v of found) { const k = at(v); (by[k] = by[k] || []).push(v); }
++    const n = (k) => (by[k] || []).length;
++    const lines = [`Within ${radius} blocks: water sources ${n('water_source')}, flowing water ${n('water_flow')}, ` +
++                   `lava sources ${n('lava_source')}, flowing lava ${n('lava_flow')}, cobblestone ${n('cobblestone')}, ` +
++                   `obsidian ${n('obsidian')}, ice ${n('ice')}.`];
++    for (const k of ['water_source', 'lava_source', 'obsidian', 'ice'])
++        if (n(k)) lines.push(`${k}: ` + by[k].slice(0, 6).map(pos).join(' '));
++    const side = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
++    const all6 = side.concat([[0, -1, 0]]);
++    for (const w of (by['water_source'] || []))
++        for (const d of all6) {
++            const k = at(w.offset(...d));
++            if (k.startsWith('lava')) lines.push(`Water source ${pos(w)} directly touches ${k} at ${pos(w.offset(...d))}.`);
++        }
++    const ground = Math.floor(bot.entity.position.y) - 1;
++    const low = found.filter(v => at(v).endsWith('_flow') && v.y < ground);
++    if (low.length) lines.push(`${low.length} flowing water/lava blocks are below your ground level (y<${ground + 1}): that flow goes down, off the surface.`);
++    const meet = [];
++    for (const v of (by['cobblestone'] || [])) {
++        const ks = side.map(d => at(v.offset(...d)));
++        if (ks.some(k => k.startsWith('water')) && ks.some(k => k.startsWith('lava'))) meet.push(v);
++    }
++    if (meet.length) lines.push(`Cobblestone with water on one side and lava on another: ` + meet.slice(0, 6).map(pos).join(' ') +
++                                `. If you break such a block and it appears again in the same cell, that is a working generator.`);
++    else lines.push(`No cobblestone block has water and lava next to it at the same time.`);
++    log(bot, lines.join('\n'));
++    return true;
++}
++
 +export async function digAt(bot, x, y, z) {
 +    // Сломать ровно блок x,y,z, стоя на месте. Не ходит. Отказывает, если блок держит самого бота.
 +    const t = new Vec3(Math.floor(x), Math.floor(y), Math.floor(z));

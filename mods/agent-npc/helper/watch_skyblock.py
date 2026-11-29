@@ -34,7 +34,11 @@ MINDCRAFT = os.path.expanduser("~/mindcraft")
 NODE = "/Users/dmitriy/.npm/_npx/ebaba8b9e55fd0a9/node_modules/node/bin/node"
 BACKUP = os.environ.get("WATCH_BACKUP", "2026-11-27_19-21-45-skyblock-chisty.zip")
 BOT = "Aleks"
-TASK = os.environ.get("WATCH_TASK", "построй генератор булыжника и добудь из него булыжник")
+# Цель — каким должен быть результат, а не шаги (слово хозяина 29.11: бот сам ищет, как к нему прийти).
+TASK = os.environ.get("WATCH_TASK", (
+    "Построй генератор булыжника. Он готов, когда есть клетка, в которую с одной стороны течёт вода, а с другой — "
+    "лава; источники воды и лавы друг друга не касаются; ты ломаешь булыжник в этой клетке, и он появляется там "
+    "снова. Как построить — решай сам. Проверить, что у тебя получается, можно командой !checkGenerator."))
 JUDGE_MODEL = os.environ.get("WATCH_JUDGE_MODEL", "opus")
 MAX_ATTEMPTS = int(os.environ.get("WATCH_MAX_ATTEMPTS", "20"))
 ATTEMPT_MIN = int(os.environ.get("WATCH_ATTEMPT_MIN", "45"))   # предел попытки, минут
@@ -119,6 +123,29 @@ def scan(hz):
         c[key] = filled(hz.cmd(f"fill {a} glass replace minecraft:{block}"))
     hz.cmd(f"fill {a} air")
     return c
+
+
+def cell_layout(hz, x, y, z):
+    """Что стоит в клетке фарма и вокруг неё (на копии острова, настоящий мир не трогается). Для рецепта."""
+    x, y, z = int(x), int(y), int(z)
+    if "cloned" not in hz.cmd(f"clone {x-1} {y-1} {z-1} {x+1} {y+1} {z+1} {x-1+DX} {y-1} {z-1}"):
+        return ""
+    names = [("источник воды", "water[level=0]"), ("текущая вода", "water"), ("источник лавы", "lava[level=0]"),
+             ("текущая лава", "lava"), ("булыжник", "cobblestone"), ("обсидиан", "obsidian"), ("лёд", "ice"),
+             ("воздух", "air")]
+    sides = [("сама клетка", 0, 0, 0), ("восток +x", 1, 0, 0), ("запад -x", -1, 0, 0), ("юг +z", 0, 0, 1),
+             ("север -z", 0, 0, -1), ("сверху", 0, 1, 0), ("снизу", 0, -1, 0)]
+    out = []
+    for label, dx, dy, dz in sides:
+        c = f"{x+dx+DX} {y+dy} {z+dz}"
+        what = "другой блок"
+        for name, block in names:
+            if filled(hz.cmd(f"fill {c} {c} glass replace minecraft:{block}")):
+                what = name
+                break
+        out.append(f"{label}: {what}")
+    hz.cmd(f"fill {x-1+DX} {y-1} {z-1} {x+1+DX} {y+1} {z+1} air")
+    return "; ".join(out)
 
 
 def items(text):
@@ -281,8 +308,10 @@ def run_attempt(num, attach=False):
             # и выломан ещё раз; вода и лава на месте. Случайно застывшая лава успехом не считается.
             twice = [c for c, n in farmed_cells().items() if n >= 2]
             if twice and world["water_src"] >= 1 and world["lava_src"] >= 1:
+                layout = cell_layout(hz, *twice[0])
                 return "успех", (f"генератор фармит: булыжник в клетке {', '.join(twice[0])} выломан "
-                                 f"{farmed_cells()[twice[0]]} раз, вода и лава на месте"), False
+                                 f"{farmed_cells()[twice[0]]} раз, вода и лава на месте"
+                                 + (f". Что вокруг этой клетки сейчас — {layout}" if layout else "")), False
             if lava_total == 0:
                 return "провал", "пропал источник лавы (нет ни лавы-источника, ни ведра лавы)" + \
                     (f"; на острове обсидиан: {world['obsidian']}" if world["obsidian"] else ""), False
