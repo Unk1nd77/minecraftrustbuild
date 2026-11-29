@@ -299,7 +299,8 @@ def run_attempt(num, attach=False):
             log(f"попытка {num}: подхвачена идущая, мир и бот не тронуты")
         else:
             time.sleep(8)                  # бот здоровается после входа
-            say(TASK)
+            # Целью Mindcraft (!goal): замолчит бот — Mindcraft сам напомнит ему цель (слово хозяина 29.11).
+            say(f'!goal("{TASK}")')
             log(f"попытка {num}: задача отдана")
         start = time.time()
         last_judge = start
