@@ -17,9 +17,9 @@
 | `mods/agent-npc/helper/` | помощник: мозг бота (`bot_brain.py`), наблюдатель скайблока, откат мира, прокси к модели |
 | `mods/agent-npc/helper/mindcraft/` | правки Mindcraft и mineflayer (diff) и профиль Алекса |
 | `bots/aleks/` | память бота (`memory.json` — скайблок, `memory-survival.json` — прежний мир), последний профиль, история разговоров |
-| `forks/mindcraft/` | бот Mindcraft (взят из mindcraft-bots/mindcraft) с нашими правками: профиль Aleks, порты, русский |
-| `forks/seeker-craft/` | первая проба бота на Rust (взят из XJungit/seeker-craft) с нашими правками; не используется |
-| `forks/azalea/` | библиотека бота на Rust (взята из azalea-rs/azalea) с правками под MC 26.3; нужна `forks/seeker-craft` |
+| `forks/mindcraft/` | бот Mindcraft (взят из mindcraft-bots/mindcraft, версия e1c1fc3f от 26.10.2026) с нашими правками: профиль Aleks, порты, русский |
+| `forks/seeker-craft/` | первая проба бота на Rust (взят из XJungit/seeker-craft, версия b62bac8c от 14.10.2026) с нашими правками; не используется |
+| `forks/azalea/` | библиотека бота на Rust (взята из azalea-rs/azalea, версия e80695cb от 14.08.2026) с правками под MC 26.3; нужна `forks/seeker-craft` |
 
 | Вне репозитория | Что это | Копия |
 |---|---|---|
