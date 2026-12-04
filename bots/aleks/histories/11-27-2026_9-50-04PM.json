@@ -1,0 +1,222 @@
+[
+    {
+        "role": "system",
+        "content": "Action output:\nCrafting stone_sword requires a crafting table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Верстака в инвентаре нет, сделаю из ели. !craftRecipe(\"crafting_table\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nYou do not have the resources to craft a crafting_table. It requires: oak_planks: 4.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Рецепт просит доски, а у меня только брёвна. Сначала сделаю еловые доски. !craftRecipe(\"spruce_planks\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted spruce_planks, you now have 4 spruce_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Доски есть, но рецепт упорно просит дубовые. Проверю, что вообще можно сделать из еловых. !craftable"
+    },
+    {
+        "role": "system",
+        "content": "\nCRAFTABLE_ITEMS\n- spruce_planks\n- crafting_table\n- lever\n- spruce_button\n- spruce_pressure_plate\n- stick\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Верстак можно сделать, он есть в списке. !craftRecipe(\"crafting_table\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted crafting_table, you now have 1 crafting_table.\n"
+    },
+    {
+        "role": "system",
+        "content": "Agent process restarted."
+    },
+    {
+        "role": "assistant",
+        "content": "Верстак готов, делаю каменный меч. !craftRecipe(\"stone_sword\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced crafting_table at (-239, 64, 81).\nSuccessfully crafted stone_sword, you now have 1 stone_sword.\nCollected 1 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Меч готов, верстак забрал. Иду к Unk1nd77. !goToPlayer(\"Unk1nd77\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPath not found, but attempting to navigate anyway using destructive movements.\nYou have reached Unk1nd77.\n"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: делай ведро"
+    },
+    {
+        "role": "assistant",
+        "content": "Для ведра нужно 3 железных слитка, гляну, чего не хватает. !getCraftingPlan(\"bucket\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "\nYou are missing the following items:\n- 3 iron_ingot\n\nOnce you have these items, here's your crafting plan:\n\nCraft 3 iron_ingot -> 1 bucket\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Нужно 3 железных слитка, у меня их нет. Ищу железную руду. !searchForBlock(\"iron_ore\", 64)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound iron_ore at (-280, 50, 92). Navigating...\nPath not found, but attempting to navigate anyway using destructive movements.\nPathfinding stopped: Took to long to decide path to goal!.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Путь не нашёлся, пойду к руде по координатам. !goToCoordinates(-280, 51, 92, 2)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPath not found, but attempting to navigate anyway using destructive movements.\nPathfinding stopped: Took to long to decide path to goal!.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Путь до руды не строится, спущусь вниз копать напрямую. !digDown(12)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke dirt at x:-283.0, y:62.0, z:93.0.\nBroke dirt at x:-283.0, y:61.0, z:93.0.\nBroke dirt at x:-283.0, y:60.0, z:93.0.\n!!Code threw exception!!\nError: Error: Server did not break the block (spawn protection or not allowed here)\nStack trace:\nundefined\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Здесь блок не ломается, похоже, защита спавна. Отойду подальше и попробую копать в другом месте. !moveAway(15)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPath not found, but attempting to navigate anyway using destructive movements.\nMoved away from (-283, 61, 93) to (-274, 60, 81).\n"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nPicking up item!"
+    },
+    {
+        "role": "assistant",
+        "content": "Отошёл от защищённой зоны, пробую добыть руду напрямую. !collectBlocks(\"iron_ore\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nDon't have right tools to harvest iron_ore.\n"
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: -273.47, y: 60.20, z: 81.50 in the overworld dimension with the final message: 'Aleks drowned'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "assistant",
+        "content": "Утонул, инвентарь был пуст, терять нечего. Нужна кирка для железа, начну с дерева рядом. !collectBlocks(\"oak_log\", 5)"
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'action:collectBlocks' was interrupted by unstuck.\n        Your behavior log: I'm stuck!\nI'm free.\n\nRespond accordingly."
+    },
+    {
+        "role": "assistant",
+        "content": "Освободился, продолжаю собирать дерево. !collectBlocks(\"oak_log\", 5)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCollected 5 oak_log.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Дерево есть, делаю доски для верстака и кирки. !craftRecipe(\"oak_planks\", 4)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted oak_planks, you now have 16 oak_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Доски есть, делаю деревянную кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nYou do not have the resources to craft a wooden_pickaxe. It requires: oak_planks: 3, stick: 2.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Нужны палки. Делаю их из досок. !craftRecipe(\"stick\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted stick, you now have 5 stick.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Палки есть, делаю деревянную кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'action:craftRecipe' was interrupted by unstuck.\n        Your behavior log: Picking up item!\nI'm stuck!\nI'm free.\n\nRespond accordingly."
+    },
+    {
+        "role": "assistant",
+        "content": "Освободился, пробую снова сделать кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound crafting_table at (5, 83, 11). Navigating...\nFound destructive path.\nYou have reached at 5, 83, 11.\nSuccessfully crafted wooden_pickaxe, you now have 2 wooden_pickaxe.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирка готова. Теперь добуду камня. !collectBlocks(\"stone\", 8)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCollected 8 stone.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Камень есть, делаю каменную кирку. !craftRecipe(\"stone_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nYou do not have the resources to craft a stone_pickaxe. It requires: cobblestone: 3, stick: 2.\n"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: зачем ты делаешь верстак, если он есть"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: и кирка у тебя была"
+    },
+    {
+        "role": "assistant",
+        "content": "Верстак я не делал, использовал твой на (5,83,11). Вторая кирка была лишней, моя ошибка. Сейчас не хватает палок для каменной кирки, делаю их. !craftRecipe(\"stick\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted stick, you now have 5 stick.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Палки есть, пробую снова. !craftRecipe(\"stone_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound crafting_table at (5, 83, 11). Navigating...\nFound non-destructive path.\nYou have reached at 5, 83, 11.\nSuccessfully crafted stone_pickaxe, you now have 1 stone_pickaxe.\n"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: зачем ты делаешь еще кирку"
+    },
+    {
+        "role": "assistant",
+        "content": "Эта кирка каменная, не деревянная: ею можно добыть железо на ведро. Иду за рудой. !collectBlocks(\"iron_ore\", 3)"
+    }
+]

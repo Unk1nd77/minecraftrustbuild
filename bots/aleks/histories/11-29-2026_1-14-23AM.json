@@ -1,0 +1,26 @@
+[
+    {
+        "role": "system",
+        "content": "Action output:\nStayed for 5.007 seconds.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Подождал, смотрю, куда потекла лава. !lookAround"
+    },
+    {
+        "role": "system",
+        "content": "\nMAP around you (you are '@' at x=5 y=64 z=0; feet level = y64). Each layer is a top view: columns are x from 1 (left) to 9 (right), rows are z from -4 (top, north) to 4 (bottom, south).\n\nLayer y=65:\n         1   2   3   4   5   6   7   8   9\n   -4    .   .   .   .   .   .   .   .   .\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   @   .   .   .   .\n    1    .   .   .   .   .   .   .   .   .\n    2    .   .   .   .   .   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   .   .   .   .   .   .   .   .\n\nLayer y=64 (your feet):\n         1   2   3   4   5   6   7   8   9\n   -4    .   .   .   .   .   .   .   .   .\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   @   .   .   .   .\n    1    .   .   .   .   .   .   .   .   .\n    2    .   .   .   .   .   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   .   .   .   .   .   .   .   .\n\nLayer y=63 (what you stand on):\n         1   2   3   4   5   6   7   8   9\n   -4    .   .   .   .   .   .   .   .   .\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    A   A   A   A   A   .   .   .   .\n    1    B   A   A   .   B   .   .   .   .\n    2    A   A   .   .   A   .   .   .   .\n    3    A   A   B   .   .   .   .   .   .\n    4    .   .   C   .   .   .   .   .   .\n\nLayer y=62:\n         1   2   3   4   5   6   7   8   9\n   -4    _   _   _   _   _   _   _   _   _\n   -3    _   _   _   _   _   _   _   _   _\n   -2    _   _   _   _   _   _   _   _   _\n   -1    _   _   _   _   _   _   _   _   _\n    0    B   B   B   B   B   _   _   _   _\n    1    B   B   B   A   B   _   _   _   _\n    2    B   B   A   A   B   _   _   _   _\n    3    B   B   _   _   _   _   _   _   _\n    4    A   B   _   _   _   _   _   _   _\n\nLegend: .=air, _=air with nothing below for 10+ blocks (void: falling = death), W=water source, w=flowing water, V=lava source, v=flowing lava, @=you, A=grass_block, B=dirt, C=oak_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лавы на карте нет, хотя стенку я сломал. Источник на x=0 за краем карты, поэтому проверю, на месте ли он. !nearbyBlocks"
+    },
+    {
+        "role": "system",
+        "content": "\nNEARBY_BLOCKS\n- grass_block\n- dirt\n- oak_planks\n- lava (source)\n- lava (flowing)\n- chest\n- Block Below: grass_block\n- Block at Legs: air\n- Block at Head: air\n- First Solid Block Above Head: none\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Карта не захватывает x=0, поэтому подойду на (4,64,0), это 4 клетки до лавы, и посмотрю оттуда. !goToCoordinates(4, 64, 0, 0)"
+    }
+]

@@ -1,0 +1,42 @@
+[
+    {
+        "role": "system",
+        "content": "You died at position x: 66.45, y: 225.00, z: 21.50 in the overworld dimension with the final message: 'Aleks was killed'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "assistant",
+        "content": "Умер снова, вещи остались на (66,225,21), там высоко и опасно. Пока иду к Unk1nd77. !goToPlayer(\"Unk1nd77\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPath not found, but attempting to navigate anyway using destructive movements.\n!!Code threw exception!!\nError: NoPath: No path to the goal!\nStack trace:\nundefined\n"
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: 56.50, y: 128.00, z: 26.50 in the overworld dimension with the final message: 'Aleks was doomed to fall by Zombie'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "assistant",
+        "content": "Путь к тебе не нашёл, попробую подойти ближе по другому маршруту. !goToPlayer(\"Unk1nd77\", 10)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached Unk1nd77.\n"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nI'm dying!"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: у тебя пустой инвентарь?"
+    },
+    {
+        "role": "assistant",
+        "content": "Да, пустой, я несколько раз умер, и вещи остались на (66,225,21) и (56,128,26). Можешь выдать мне еды, оружие и броню? Тогда я их заберу и вернусь за остальным. !stay(10)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nStayed for 10.016 seconds.\n"
+    }
+]

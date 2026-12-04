@@ -1,0 +1,86 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет, Unk1nd77! Я Aleks, чем помочь?"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: найди железо и скрафти ведро"
+    },
+    {
+        "role": "assistant",
+        "content": "Ок, ищу железо, нужно 3 слитка на ведро. !goal(\"Найди железную руду (iron_ore) и добудь минимум 2 блока raw_iron, чтобы вместе с имеющимся стало 3. Скрафти печь из булыжника, добудь топливо (уголь или дерево), переплавь 3 raw_iron в iron_ingot и скрафти bucket. Потом отдай ведро Unk1nd77.\")"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найди железную руду (iron_ore) и добудь минимум 2 блока raw_iron, чтобы вместе с имеющимся стало 3. Скрафти печь из булыжника, добудь топливо (уголь или дерево), переплавь 3 raw_iron в iron_ingot и скрафти bucket. Потом отдай ведро Unk1nd77.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "system",
+        "content": "Agent process restarted."
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найди железную руду (iron_ore) и добудь минимум 2 блока raw_iron, чтобы вместе с имеющимся стало 3. Скрафти печь из булыжника, добудь топливо (уголь или дерево), переплавь 3 raw_iron в iron_ingot и скрафти bucket. Потом отдай ведро Unk1nd77.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "system",
+        "content": "Agent process restarted."
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting zombie!\nI'm dying!"
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: 1.82, y: 75.00, z: -7.98 in the overworld dimension with the final message: 'Aleks was slain by Zombie'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "assistant",
+        "content": "Здоровья мало, рядом фантом и зомби. Прячусь под землю и ищу железо там. !digDown(6)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting enderman!\nFighting enderman!\nFighting enderman!\nFighting enderman!"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найди железную руду (iron_ore) и добудь минимум 2 блока raw_iron, чтобы вместе с имеющимся стало 3. Скрафти печь из булыжника, добудь топливо (уголь или дерево), переплавь 3 raw_iron в iron_ingot и скрафти bucket. Потом отдай ведро Unk1nd77.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Ищу железную руду. !searchForBlock(\"iron_ore\", 64)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting enderman!\nFighting enderman!\nFighting enderman!"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting enderman!\nI'm dying!"
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: -19.94, y: 72.00, z: 4.50 in the overworld dimension with the final message: 'Aleks was slain by Enderman'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найди железную руду (iron_ore) и добудь минимум 2 блока raw_iron, чтобы вместе с имеющимся стало 3. Скрафти печь из булыжника, добудь топливо (уголь или дерево), переплавь 3 raw_iron в iron_ingot и скрафти bucket. Потом отдай ведро Unk1nd77.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найди железную руду (iron_ore) и добудь минимум 2 блока raw_iron, чтобы вместе с имеющимся стало 3. Скрафти печь из булыжника, добудь топливо (уголь или дерево), переплавь 3 raw_iron в iron_ingot и скрафти bucket. Потом отдай ведро Unk1nd77.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Умер от эндермена, проверю, что осталось в инвентаре. !inventory"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nPicking up item!"
+    }
+]

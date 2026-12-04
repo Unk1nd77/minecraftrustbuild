@@ -1,0 +1,26 @@
+[
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted oak_planks, you now have 12 oak_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Нужен верстак для кирки. !craftRecipe(\"crafting_table\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted crafting_table, you now have 1 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Нужны палки для кирки. !craftRecipe(\"stick\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted stick, you now have 4 stick.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь делаю деревянную кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    }
+]

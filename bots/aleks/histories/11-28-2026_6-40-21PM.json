@@ -1,0 +1,98 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет! Я Aleks, готов к работе."
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: построй генератор булыжника и добудь из него булыжник"
+    },
+    {
+        "role": "assistant",
+        "content": "Окей, начну с дерева для кирки. !collectBlocks(\"oak_log\", 4)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFailed to collect oak_log: NoPath: No path to the goal!.\nCollected 3 oak_log.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Хватит и трёх брёвен, делаю доски. !craftRecipe(\"oak_planks\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted oak_planks, you now have 12 oak_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Нужен верстак для кирки. !craftRecipe(\"crafting_table\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted crafting_table, you now have 1 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь палки для кирки. !craftRecipe(\"stick\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted stick, you now have 4 stick.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь кирка. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced crafting_table at (4, 64, 1).\nSuccessfully crafted wooden_pickaxe, you now have 1 wooden_pickaxe.\nCollected 1 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирка готова. Теперь нужен камень и железо для вёдер. !searchForBlock(\"stone\", 64)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCould not find any stone in 64 blocks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Камня рядом нет, но рядом сундук. Загляну в него. !viewChest"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nThe chest contains:\n1 lava_bucket\n1 ice\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Нашёл лавовое ведро и лёд, заберу ведро. !takeFromChest(\"lava_bucket\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nSuccessfully took 1 lava_bucket from the chest.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь два лавовых ведра. Нужна вода (биом река), сначала осмотрюсь. !lookAround"
+    },
+    {
+        "role": "system",
+        "content": "\nMAP around you (you are '@' at x=1 y=64 z=3; feet level = y64). Each layer is a top view: columns are x from -3 (left) to 5 (right), rows are z from -1 (top, north) to 7 (bottom, south).\n\nLayer y=65:\n        -3  -2  -1   0   1   2   3   4   5\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   .   .   .   .   .\n    2    .   .   .   .   .   .   .   .   .\n    3    .   .   .   .   @   .   .   .   .\n    4    .   .   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n    6    .   .   .   .   .   .   .   .   .\n    7    .   .   .   .   .   .   .   .   .\n\nLayer y=64 (your feet):\n        -3  -2  -1   0   1   2   3   4   5\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   .   .   .   .   .\n    2    .   .   .   .   .   .   .   .   .\n    3    .   .   .   .   @   .   .   .   .\n    4    .   .   .   A   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n    6    .   .   .   .   .   .   .   .   .\n    7    .   .   .   .   .   .   .   .   .\n\nLayer y=63 (what you stand on):\n        -3  -2  -1   0   1   2   3   4   5\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   B   B   B   B   B   B\n    1    .   .   .   B   B   B   B   B   B\n    2    .   .   .   B   B   B   B   B   B\n    3    .   .   .   B   B   B   .   .   .\n    4    .   .   .   B   B   B   .   .   .\n    5    .   .   .   B   B   B   .   .   .\n    6    .   .   .   .   .   .   .   .   .\n    7    .   .   .   .   .   .   .   .   .\n\nLayer y=62:\n        -3  -2  -1   0   1   2   3   4   5\n   -1    _   _   _   _   _   _   _   _   _\n    0    _   _   _   C   C   C   C   C   C\n    1    _   _   _   C   C   C   C   C   C\n    2    _   _   _   C   C   C   C   C   C\n    3    _   _   _   C   C   C   _   _   _\n    4    _   _   _   C   C   C   _   _   _\n    5    _   _   _   C   C   C   _   _   _\n    6    _   _   _   _   _   _   _   _   _\n    7    _   _   _   _   _   _   _   _   _\n\nLegend: .=air, _=air with nothing below for 10+ blocks (void: falling = death), W=water source, w=flowing water, V=lava source, v=flowing lava, @=you, A=chest, B=grass_block, C=dirt.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Воды нет, но лёд даст источник воды: поставлю его и сломаю. Заберу его из сундука. !takeFromChest(\"ice\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nSuccessfully took 1 ice from the chest.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь у меня два льда. Поставлю один в глубине острова, потом сломаю: получится источник воды. !placeAt(\"ice\", 2, 64, 1)"
+    }
+]

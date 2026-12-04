@@ -1,0 +1,246 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет, Unk1nd77! Как дела?"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting pillager!\nI'm dying!"
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: 12.30, y: 79.00, z: -0.74 in the overworld dimension with the final message: 'Aleks was shot by Pillager'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, меня подстрелил разбойник, и все вещи пропали. К месту смерти пока не пойду, отойду подальше. !moveAway(20)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound destructive path.\nMoved away from (7, 76, -1) to (-2, 78, 18).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Отошёл подальше. Unk1nd77, поможешь вернуть вещи? Разбойники рядом с местом смерти, один я не справлюсь."
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'mode:self_defense' was interrupted by self_preservation.\n        Your behavior log: Fighting pillager!\nFighting pillager!\nFighting pillager!\nFighting pillager!\nFighting skeleton!\nI'm dying!\n\nRespond accordingly."
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: -6.50, y: 75.00, z: -8.41 in the overworld dimension with the final message: 'Aleks was shot by Skeleton'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, меня снова убили, теперь скелет. Я без вещей, ухожу подальше от мобов. !moveAway(30)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nMoved away from (-8, 75, -6) to (22, 79, -10).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, я отошёл, мобов рядом нет. Иду к тебе, держусь рядом. !goToPlayer(\"Unk1nd77\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached Unk1nd77.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Я рядом, Unk1nd77. Вещей нет, а ночью опасно, так что давай держаться вместе. Поможешь вернуть вещи, когда рассветёт?"
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'mode:self_defense' was interrupted by self_preservation.\n        Your behavior log: Fighting skeleton!\nFighting skeleton!\nFighting skeleton!\nI'm dying!\n\nRespond accordingly."
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: -8.31, y: 72.00, z: -19.50 in the overworld dimension with the final message: 'Aleks was shot by Pillager'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, меня опять убил разбойник. Больше не лезу в бой, держусь рядом с тобой до рассвета. !goToPlayer(\"Unk1nd77\", 2)"
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'action:goToPlayer' was interrupted by unstuck.\n        Your behavior log: Fighting phantom!\nFighting phantom!\nI'm stuck!\nI'm free.\n\nRespond accordingly."
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, меня атакуют фантомы, иду к тебе, прикрой, пожалуйста. !goToPlayer(\"Unk1nd77\", 2)"
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'action:goToPlayer' was interrupted by self_preservation.\n        Your behavior log: Fighting phantom!\nI'm dying!\n\nRespond accordingly."
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting phantom!"
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: 10.42, y: 79.00, z: 8.50 in the overworld dimension with the final message: 'Aleks was shot by Skeleton'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'mode:self_defense' was interrupted by self_preservation.\n        Your behavior log: I'm dying!\n\nRespond accordingly."
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, я снова умер от скелета и фантомов. Включаю режим трусости, чтобы убегать, а не драться. !setMode(\"cowardice\", true)"
+    },
+    {
+        "role": "system",
+        "content": "Mode cowardice is now on."
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, прячусь в яму до рассвета, там фантомы и стрелки меня не достанут. !digDown(3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nDon't have right tools to break stone.\nFailed to dig block at position:(-4, 72, -2)\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, кирки нет, яму не выкопать. Иду к тебе и буду держаться рядом. !goToPlayer(\"Unk1nd77\", 2)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached Unk1nd77.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, я рядом. Буду держаться за тобой до рассвета. !followPlayer(\"Unk1nd77\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting skeleton!\nPicking up item!\nAaa! A pillager!\nAaa! A pillager!\nAaa! A pillager!\nAaa! A pillager!\nAaa! A pillager!\nAaa! A pillager!\nAaa! A pillager!\nAaa! A pillager!"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: продолжи задачу с кафтом ведра"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, ок, продолжаю с ведром. Проверю, что нужно. !getCraftingPlan(\"bucket\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "\nYou are missing the following items:\n- 3 iron_ingot\n\nOnce you have these items, here's your crafting plan:\n\nCraft 3 iron_ingot -> 1 bucket\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, для ведра нужно 3 железных слитка, а у меня только 2 кости и нет кирки. Если у тебя есть железо или кирка, кинь мне, и я скрафчу ведро."
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: скрафти кирку"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, у меня нет дерева. Сначала нарублю брёвен, потом сделаю верстак и кирку. !collectBlocks(\"spruce_log\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nNo spruce_log nearby to collect.\nCollected 0 spruce_log.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Бревен рядом нет, поищу подальше. !searchForBlock(\"spruce_log\", 128)"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: смотри, рядом есть дом из досок"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: разбери на доски его"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound spruce_log at (-356, 118, 77). Navigating...\nPath not found, but attempting to navigate anyway using destructive movements.\nPathfinding stopped: Cannot break stone with current tools.\nPathfinding stopped: Path was stopped before it could be completed! Thus, the desired goal was not reached..\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, ок, разберу дом на доски. !collectBlocks(\"spruce_planks\", 4)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCollected 4 spruce_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, доски есть, 9 штук. Делаю верстак, потом палки и кирку. !craftRecipe(\"crafting_table\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted crafting_table, you now have 1 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Досок осталось всего 1, нужно ещё. Разберу побольше дома. !collectBlocks(\"spruce_planks\", 6)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFailed to collect spruce_planks: Timeout: Took to long to decide path to goal!.\nCollected 5 spruce_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, досок хватает, делаю палки. !craftRecipe(\"stick\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted stick, you now have 4 stick.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, палки есть, делаю кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\n!!Code threw exception!!\nError: TypeError: Cannot read properties of undefined (reading 'x')\nStack trace:\nundefined\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, кирка не скрафтилась, нет верстака рядом. Ставлю его. !placeHere(\"crafting_table\")"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced crafting_table at (-302, 63, 84).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Верстак стоит, делаю кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted wooden_pickaxe, you now have 1 wooden_pickaxe.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, деревянная кирка готова. Добуду камня, чтобы сделать каменную. !collectBlocks(\"stone\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'action:collectBlocks' was interrupted by unstuck.\n        Your behavior log: Aaa! A skeleton!\nAaa! A skeleton!\nAaa! A skeleton!\nI'm stuck!\nI'm free.\n\nRespond accordingly."
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, скелет рядом, а у меня 6 хп. Иду к тебе. !goToPlayer(\"Unk1nd77\", 2)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached Unk1nd77.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Unk1nd77, я рядом. Пока хп 6, держусь возле тебя. !followPlayer(\"Unk1nd77\", 3)"
+    }
+]

@@ -1,0 +1,110 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет, Unk1nd77! Я Aleks, у меня всего 2 HP, так что помощь не помешает."
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nI'm dying!\nI'm dying!\nI'm dying!"
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: -278.52, y: 61.07, z: 89.50 in the overworld dimension with the final message: 'Aleks was slain by Phantom'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "assistant",
+        "content": "Я снова в строю, Unk1nd77! Фантомы меня достали, держусь рядом с тобой. !goToPlayer(\"Unk1nd77\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCould not find Unk1nd77.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Не вижу тебя, Unk1nd77. Напиши координаты или подойди ближе, я пока на месте. !stay(30)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nStayed for 30.078 seconds.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Тебя пока нет, соберу дерева. !collectBlocks(\"oak_log\", 5)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFailed to collect oak_log: Timeout: Took to long to decide path to goal!.\nNo oak_log nearby to collect.\nCollected 0 oak_log.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Дубов тут нет, это роща, поищу ель. !collectBlocks(\"spruce_log\", 5)"
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'action:collectBlocks' was interrupted by self_defense.\n        Your behavior log: Fighting phantom!\nPicking up item!\nFighting phantom!\n\nRespond accordingly."
+    },
+    {
+        "role": "assistant",
+        "content": "Фантомы опять лезут, добью их. !attack(\"phantom\")"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully killed phantom.\nPicked up 0 items.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Фантом убит. Вернусь к дереву. !collectBlocks(\"spruce_log\", 5)"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: зачем дерево тебе?"
+    },
+    {
+        "role": "assistant",
+        "content": "Хочу сделать верстак и инструменты, и ещё укрытие от фантомов. Брони у меня нет, а ночью опасно. Если нужно что-то другое, скажи. !collectBlocks(\"spruce_log\", 5)"
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'action:collectBlocks' was interrupted by unstuck.\n        Your behavior log: I'm stuck!\nI'm free.\n\nRespond accordingly."
+    },
+    {
+        "role": "assistant",
+        "content": "Выбрался, продолжаю собирать ель. !collectBlocks(\"spruce_log\", 5)"
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'action:collectBlocks' was interrupted by self_defense.\n        Your behavior log: Picking up item!\nFighting zombie!\n\nRespond accordingly."
+    },
+    {
+        "role": "assistant",
+        "content": "Зомби рядом, разберусь с ним. !attack(\"zombie\")"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCould not find any zombie to attack.\n"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nPicking up item!"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: верстак у тебя есть. а укрытие можно сделать из земли"
+    },
+    {
+        "role": "assistant",
+        "content": "Понял, сделаю укрытие из земли. Сначала накопаю земли. !collectBlocks(\"dirt\", 15)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCollected 15 dirt.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Земли набрал, теперь строю укрытие вокруг себя. !newAction(\"Построить укрытие из земли (dirt) на текущем месте: поставить блоки dirt вокруг себя на уровне ног и головы со всех четырёх сторон, затем накрыть крышей сверху над головой, чтобы фантомы и мобы не достали. Внутри оставить место 1x1 и закрыть вход последним блоком.\")"
+    }
+]

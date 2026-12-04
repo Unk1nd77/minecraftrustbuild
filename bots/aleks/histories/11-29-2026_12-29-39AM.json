@@ -1,0 +1,98 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: алекс, построй генератор булыжника"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: все необходимое в сундуке"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет! Гляну, что в сундуке. !viewChest"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nThe chest contains:\n1 lava_bucket\n1 ice\n"
+    },
+    {
+        "role": "assistant",
+        "content": "В сундуке есть лава и лёд, но нет кирки, а без неё булыжник не добыть. Сначала добуду дерево. !collectBlocks(\"oak_log\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCollected 3 oak_log.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь у меня 6 брёвен, делаю доски для кирки. !craftRecipe(\"oak_planks\", 2)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted oak_planks, you now have 8 oak_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Доски есть, теперь нужны палки для кирки. !craftRecipe(\"stick\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted stick, you now have 4 stick.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь можно сделать кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCrafting wooden_pickaxe requires a crafting table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Нужен верстак, у меня хватит досок. !craftRecipe(\"crafting_table\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted crafting_table, you now have 1 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Верстак есть, пробую кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nYou do not have the resources to craft a wooden_pickaxe. It requires: oak_planks: 3, stick: 2.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Проверю инвентарь, чтобы понять, чего не хватает. !inventory"
+    },
+    {
+        "role": "system",
+        "content": "\nINVENTORY\n- oak_log: 1\n- oak_planks: 2\n- stick: 4\n- crafting_table: 1\nWEARING: Nothing\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Не хватает одной доски, делаю из бревна. !craftRecipe(\"oak_planks\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted oak_planks, you now have 6 oak_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь досок и палок хватает, делаю кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced crafting_table at (5, 64, 0).\nSuccessfully crafted wooden_pickaxe, you now have 1 wooden_pickaxe.\nFailed to collect crafting_table: NoPath: No path to the goal!.\nCollected 0 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирка есть. Иду к сундуку за лавой и льдом. !goToCoordinates(1, 64, 4, 2)"
+    }
+]

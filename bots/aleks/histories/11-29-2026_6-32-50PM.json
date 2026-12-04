@@ -1,0 +1,22 @@
+[
+    {
+        "role": "system",
+        "content": "Action output:\nWithin 10 blocks: water sources 1, flowing water 20, lava sources 1, flowing lava 25, cobblestone 22, obsidian 0, ice 0.\nwater_source: (0, 64, 0)\nlava_source: (1, 64, 1)\n29 flowing water/lava blocks are below your ground level (y<63): that flow goes down, off the surface.\nCobblestone with water on one side and lava on another: (0, 64, 1) (-1, 63, 1) (-1, 62, 1) (-1, 61, 1) (1, 64, 0) (-1, 60, 1). If you break such a block and it appears again in the same cell, that is a working generator.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Клетка (-1,63,1): вода с севера, лава с юга, и источников рядом нет. Ломаю её с безопасного расстояния, чтобы проверить, появится ли булыжник снова.\n\n!digAt(-1, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke cobblestone at (-1, 63, 1). The dropped item lies at (-0.7, 63.0, 1.6); walk next to it to pick it up.\n"
+    },
+    {
+        "role": "system",
+        "content": "Agent process restarted."
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Построй генератор булыжника. Он готов, когда есть клетка, в которую с одной стороны течёт вода, а с другой — лава; источники воды и лавы друг друга не касаются; ты ломаешь булыжник в этой клетке, и он появляется там снова. Как построить — решай сам. Проверить, что у тебя получается, можно своей командой checkGenerator (с восклицательным знаком впереди).'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    }
+]

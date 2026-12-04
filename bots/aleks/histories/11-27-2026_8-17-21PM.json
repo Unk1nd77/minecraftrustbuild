@@ -1,0 +1,22 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет! Я Алекс, чем помочь?"
+    },
+    {
+        "role": "system",
+        "content": "(AUTO MESSAGE)Your previous action 'action:collectBlocks' was interrupted by self_defense.\n        Your behavior log: Fighting zombie!\nPicking up item!\nFighting zombie!\n\nRespond accordingly."
+    },
+    {
+        "role": "assistant",
+        "content": "Зомби разобрался, продолжаю собирать. !collectBlocks(\"spruce_log\", 5)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nPicking up item!"
+    }
+]

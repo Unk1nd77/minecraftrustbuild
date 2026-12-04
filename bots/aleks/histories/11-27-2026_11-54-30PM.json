@@ -1,0 +1,138 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет! Я Aleks, готов помочь."
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: алекс, построй генератор булыжника"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: все необходимиое в сундуке"
+    },
+    {
+        "role": "assistant",
+        "content": "Сейчас гляну, что в сундуке. !viewChest"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nThe chest contains:\n1 lava_bucket\n1 ice\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лава и лёд есть, воду сделаю из льда. Беру лаву. !takeFromChest(\"lava_bucket\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nSuccessfully took 1 lava_bucket from the chest.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь лёд. !takeFromChest(\"ice\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nSuccessfully took 1 ice from the chest.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Ставлю лёд, потом разобью его, чтобы получилась вода. !placeHere(\"ice\")"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced ice at (0, 64, 2).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь разбиваю лёд, чтобы появилась вода. !collectBlocks(\"ice\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCollected 1 ice.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лёд подобрался, воды не дал, но рядом река, использую её. !searchForBlock(\"water\", 32)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound water at (0, 64, 2). Navigating...\nFound non-destructive path.\nYou have reached at 0, 64, 2.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Дошёл до воды, но пустого ведра, кажется, нет. Проверю инвентарь. !inventory"
+    },
+    {
+        "role": "system",
+        "content": "\nINVENTORY\n- lava_bucket: 1\nWEARING: Nothing\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Ведра для воды нет, а лава у меня в руках, так что рискованно. Иду к тебе, объясню. !goToPlayer(\"Unk1nd77\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPath not found, but attempting to navigate anyway using destructive movements.\n!!Code threw exception!!\nError: NoPath: No path to the goal!\nStack trace:\nundefined\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Не могу дойти до тебя, путь не находится. Отойду от воды и лавы, чтобы не рисковать. Unk1nd77, я застрял, подойди ко мне или скажи, где ты. !moveAway(5)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nMoved away from (0, 64, 5) to (3, 64, 0).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Отошёл от воды и лавы, стою на (3, 64, 0). Unk1nd77, до тебя путь не находится, подойди ко мне. Для воды нужно пустое ведро, у меня его нет, только лавовое."
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: тебе не нужно пустое ведро"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: строй генератор булыжника"
+    },
+    {
+        "role": "assistant",
+        "content": "Понял, воду берём из реки, ведро не нужно. Подойду к воде и поставлю лаву рядом. !goToCoordinates(2, 64, 2, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 2, 64, 2.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Подхожу к воде, там поставлю лаву рядом. !goToCoordinates(1, 64, 4, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 1, 64, 4.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Смотрю на блок рядом с водой, туда вылью лаву. !lookAtPosition(1, 63, 2)"
+    },
+    {
+        "role": "system",
+        "content": "Vision is disabled. Use other methods to describe the environment."
+    },
+    {
+        "role": "assistant",
+        "content": "Зрение отключено, так что посмотрю блоки вокруг, прежде чем лить лаву. !nearbyBlocks"
+    },
+    {
+        "role": "system",
+        "content": "\nNEARBY_BLOCKS\n- grass_block\n- water (source)\n- chest\n- dirt\n- water (flowing)\n- oak_leaves\n- oak_log\n- Block Below: grass_block\n- Block at Legs: air\n- Block at Head: air\n- First Solid Block Above Head: none\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лаву ставлю на берегу рядом с водой, дальше булыжник пойдёт на стыке. !useOn(\"lava_bucket\", \"grass_block\")"
+    }
+]

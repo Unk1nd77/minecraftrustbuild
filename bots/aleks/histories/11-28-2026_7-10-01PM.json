@@ -1,0 +1,26 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет! Я Алекс, рад тебя видеть."
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: построй генератор булыжника и добудь из него булыжник"
+    },
+    {
+        "role": "assistant",
+        "content": "Окей, начну с дерева для кирки. !collectBlocks(\"oak_log\", 4)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCollected 4 oak_log.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Дерево есть, делаю доски для кирки. !craftRecipe(\"oak_planks\", 3)"
+    }
+]

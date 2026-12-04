@@ -1,0 +1,22 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет! Я Aleks, чем помочь?"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: алекс, построй генератор булыжника"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: все необходимиое в сундуке"
+    },
+    {
+        "role": "assistant",
+        "content": "Сейчас гляну, что в сундуке. !viewChest"
+    }
+]

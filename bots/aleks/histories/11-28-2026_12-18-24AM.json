@@ -1,0 +1,26 @@
+[
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 3.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Я у берега, воду рядом вижу. Лаву лью на траву рядом с водой, а не себе под ноги. Сначала смотрю на нужный блок. !lookAtPosition(1, 63, 2)"
+    },
+    {
+        "role": "system",
+        "content": "Vision is disabled. Use other methods to describe the environment."
+    },
+    {
+        "role": "assistant",
+        "content": "Зрение отключено, так что не вижу, где лучше лить. Лава через !useOn"
+    },
+    {
+        "role": "system",
+        "content": "Command !useOn was given 0 args, but requires 2 args."
+    },
+    {
+        "role": "assistant",
+        "content": "Лаву через !useOn"
+    }
+]

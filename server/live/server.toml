@@ -1,0 +1,114 @@
+# Horizon server settings (docs/server.md). The server writes them into server.properties before
+# every start: edit this file, not that one.
+
+[server]
+motd = "A Minecraft Server"  # the line under the server's name in the server list
+port = 25565                 # the port players connect to
+bind = ""                    # listen on every address, or only on this one (server-ip)
+max_players = 20             # how many players can be online at once
+online_mode = false          # check players' Minecraft accounts (false: anyone joins under any name)
+whitelist = true              # only whitelisted players and operators can join
+enforce_whitelist = true     # kick online players taken off the whitelist
+view_distance = 10           # chunks sent around each player
+simulation_distance = 10     # chunks around each player where mobs, crops and redstone tick
+max_view_distance = 0        # past view_distance, saved chunks only, up to this (never generated; 0: off)
+max_viewed_loaded_chunks = 2048             # chunks a mod may keep loaded for one player in another level (0: none; at most 4489, higher values lowered with a warning; an older Horizon client gets at most 2048)
+max_viewed_ticking_chunks = 441             # of them, ticking (one player's simulation area at distance 10)
+max_viewed_loaded_chunks_per_level = 16384  # the same for all players together, per level
+max_viewed_ticking_chunks_per_level = 3528  # ticking, all players together, per level
+admin_feedback_to_ops = true # operators see each other's commands ([name: ...], vanilla); false: only the log
+accept_older_clients = false # true: 26.2 clients join too, their packets translated (docs/hosting.md)
+
+[world]
+name = "skyblock"               # the world folder (27.11: скайблок; прежний мир — "survival", лежит рядом)
+seed = ""                    # empty: a random seed on the first start
+game_mode = "survival"       # survival, creative, adventure or spectator
+difficulty = "easy"          # peaceful, easy, normal or hard
+hardcore = false             # one life: a player who dies becomes a spectator
+
+# Any other server.properties key, spelled as vanilla spells it, for example:
+# spawn-protection = 16
+[properties]
+"level-type" = "minecraft:flat"   # 27.11 скайблок: пустой мир (важно только при создании мира)
+"generator-settings" = '{"layers":[{"block":"minecraft:air","height":1}],"biome":"minecraft:plains","structure_overrides":[]}'
+spawn-protection = 0         # снято 27.11 по слову владельца (бот у спавна не мог ломать блоки)
+
+[engine]
+path = ""                    # the game program; empty: the one installed beside horizon-server
+resources = ""               # the prepared game files; empty: resources/ here, else the usual places
+restart_on_crash = true      # start the game again when it crashes
+low_memory = false           # true: no transparent huge pages, ~60 MB less idle for ~1 % more tick time
+parallel_tick = false        # true: the server tick shares its work among helper threads (docs/hosting.md)
+
+[backups]
+every = "6h"                 # automatic backups while the server runs: 30m, 6h, 1d...; "0" turns them off
+keep = 12                    # automatic backups kept (backups made by hand are never deleted)
+
+[updates]
+keep = 1                     # other releases kept by updates, besides the one in use and the one rollback goes to
+
+[panel]
+bind = "127.0.0.1:8130"      # the web panel: this computer only, or a tailnet address (100.x); "" turns it off
+allow_public = false         # true lets bind be any address; never put the panel on the open internet
+
+[api]
+bind = ""                    # the control API: "" a free port on 127.0.0.1; or a fixed one, like 127.0.0.1:8131 or a tailnet address
+token = ""                   # its token (16 characters or more); "" a new random one at every start
+allow_public = false         # true lets bind be any address; the token is then all that guards the server
+
+# A proxy handing players over between servers (docs/server.md). Not vanilla's accepts-transfers (the transfer packet).
+[transfer]
+enabled = false              # true: take a proxy's player-* requests; needs Velocity forwarding (forwarding.secret)
+expect_seconds = 10          # how long a player the proxy announced is waited for, when it names no time
+max_expect_seconds = 60      # the longest the proxy may ask for
+max_expected = 64            # players waited for at once
+max_freeze_seconds = 30      # the longest a player stays frozen while it is handed over
+max_hold_seconds = 60        # the longest a player arriving from another server is held before it is dropped
+stop_wait_seconds = 10       # a stop with players on waits this long for the proxy to move them out (0 to 60; 0: no wait)
+
+# Post the chat, joins, leaves and deaths to a Discord channel, drawn like the in-game chat (docs/hosting.md)
+[discord]
+webhook = ""                 # the channel's webhook URL (a secret: anyone with it can post there); "" off
+events = ["chat", "join", "leave", "death"]   # what is posted; "kick" too if you like
+enabled = true               # false pauses it and keeps the webhook
+
+# Horizon's anticheat (docs/anticheat.md) is on: `combat` drops attacks no vanilla client sends and
+# `ground` the false ground claims of a no-fall or a walk on water; both kick, and ban at the second kick.
+# timer and prediction only write logs/anticheat.log until they're trusted. To change it:
+# [anticheat]
+# enabled = true             # false: the server checks only what vanilla's checks
+# alerts = true              # tell online operators (alert_level = 2) in their chat; the console always is
+# log = "logs/anticheat.log" # every flag, one line each
+# [anticheat.timer]          # a sped-up game: more client ticks than the server's clock allows
+# enabled = true             # false turns this check off
+# setback = 2                # the violation level from which the player is sent back; 0: never
+# alert = 5
+# kick = 20
+# decay = 0.02               # violation level lost each second
+# ban_after = 0              # the kick (counting this check's earlier ones) that bans instead; 0: never
+
+# The chat filter (docs/chat-filter.md) is on: a message, sign, anvil name or book title with a hate slur reaches
+# nobody, the sender is told, and logs/chat-filter.log keeps it for operators. To change it:
+# [chat_filter]
+# enabled = true             # false: players' text goes out as they wrote it
+# mute_after = 2             # the hit (within window_minutes) that mutes for mute_minutes; 0: never
+# tempban_after = 3          # the hit that bans for tempban_hours; 0: never
+# words_file = ""            # your own list, in the format of the built-in one; "": the built-in list
+
+# Fights follow 26.3's rules. For 1.8.9's (no attack cooldown or sweep, 1.8 weapon damage; docs/pvp.md):
+# [combat]
+# legacy = true
+
+# A world's biome regions from mods are fixed when it is made (docs/design/mod-api/mod-biome-regions.md).
+# When a mod with one is gone, the server refuses to start until you choose. To change it:
+# [biome_regions]
+# missing = "vanilla"        # generate vanilla's biomes where the missing mods' regions were; "refuse": don't start
+# adopt_installed = true     # new chunks use the installed mods' regions (the world keeps its saved weights)
+# Villagers that cannot move (a trading hall's cells, or riding) skip their brain, which cuts the lag of big halls;
+# they keep trading and restocking (docs/server.md). Not vanilla, so off. Mobs push every mob they overlap, as
+# vanilla does; a crowded pen costs the square of its crowd, and max_collisions caps it (the most other mobs one
+# mob pushes per tick, pushes it receives counted; 0 = no cap, vanilla). To turn them on:
+# [entities]
+# villager_lobotomize = true
+# villager_lobotomize_check_interval = 100   # ticks between rechecks of whether a villager can move
+# max_collisions = 8

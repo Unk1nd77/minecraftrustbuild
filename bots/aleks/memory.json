@@ -1,0 +1,45 @@
+{
+  "memory": "Я Алекс, говорю по-русски. Цель: генератор булыжника (вода и лава рядом, не касаются), проверять !checkGenerator. Остров x0..5, z0..5, под ним пустота=смерть. Сундук (0,64,4), верстак (4,65,1). Вода поставлена в (4,64,2), лава течёт до (3,64,2), источник лавы (1,64,2). !checkGenerator: булыжник в (3,64,2) и (3,64,3) между водой и лавой. Сломал (3,64,2), жду: появится ли снова (если да, генератор работает). Лава/вода частично течёт вниз за остров. Reach 4.5. Предметы падают в ямки: подбирать впло...(Memory truncated to 500 chars. Compress it more next time)",
+  "turns": [
+    {
+      "role": "system",
+      "content": "\nINVENTORY\n- stick: 3\n- oak_planks: 3\n- oak_log: 2\n- oak_sapling: 6\n- crafting_table: 1\n- bucket: 1\n- wooden_pickaxe: 1\nWEARING: Nothing\n"
+    },
+    {
+      "role": "assistant",
+      "content": "Булыжник не подобрался, наверное, его унесло потоком. Я стою вплотную к лаве, так что сначала отойду на твёрдую клетку подальше. !goToCoordinates(5, 64, 1, 0)"
+    },
+    {
+      "role": "system",
+      "content": "Action output:\nFound non-destructive path.\nYou have reached at 5, 64, 1.\n"
+    },
+    {
+      "role": "assistant",
+      "content": "Отошёл от лавы. Ломаю булыжник с безопасной клетки и смотрю, куда упадёт предмет. !digAt(3, 64, 2)"
+    },
+    {
+      "role": "system",
+      "content": "Action output:\nBroke cobblestone at (3, 64, 2). No dropped item is visible near it (picked up or nothing dropped).\n"
+    },
+    {
+      "role": "assistant",
+      "content": "Сломал, предмета рядом не видно, проверю, подобрался ли. !inventory"
+    },
+    {
+      "role": "system",
+      "content": "\nINVENTORY\n- stick: 3\n- oak_planks: 3\n- oak_log: 2\n- oak_sapling: 6\n- crafting_table: 1\n- bucket: 1\n- wooden_pickaxe: 1\nWEARING: Nothing\n"
+    },
+    {
+      "role": "assistant",
+      "content": "Булыжник не подобрался, гляжу, куда он упал. !lookAround"
+    },
+    {
+      "role": "system",
+      "content": "\nMAP around you (you are '@' at x=5 y=64 z=1; feet level = y64). Each layer is a top view: columns are x from 1 (left) to 9 (right), rows are z from -3 (top, north) to 5 (bottom, south).\n\nLayer y=65:\n         1   2   3   4   5   6   7   8   9\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   @   .   .   .   .\n    2    .   .   .   .   .   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   .   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n\nLayer y=64 (your feet):\n         1   2   3   4   5   6   7   8   9\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    v   .   .   .   .   .   .   .   .\n    0    v   v   .   .   .   .   .   .   .\n    1    v   v   v   .   @   .   .   .   .\n    2    V   v   A   W   .   .   .   .   .\n    3    v   v   A   w   .   .   .   .   .\n    4    .   v   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n\nLayer y=63 (what you stand on):\n         1   2   3   4   5   6   7   8   9\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    v   .   .   .   .   .   .   .   .\n    0    B   B   .   B   C   .   .   .   .\n    1    B   B   B   B   C   .   .   .   .\n    2    C   B   C   B   C   .   .   .   .\n    3    B   B   A   w   .   .   .   .   .\n    4    B   B   .   .   .   .   .   .   .\n    5    B   B   .   .   .   .   .   .   .\n\nLayer y=62:\n         1   2   3   4   5   6   7   8   9\n   -3    _   _   _   _   _   _   _   _   _\n   -2    _   _   _   _   _   _   _   _   _\n   -1    v   _   _   _   _   _   _   _   _\n    0    C   C   C   C   C   _   _   _   _\n    1    C   C   C   C   C   _   _   _   _\n    2    C   C   C   C   C   _   _   _   _\n    3    C   C   A   w   _   _   _   _   _\n    4    C   C   _   _   _   _   _   _   _\n    5    C   C   _   _   _   _   _   _   _\n\nLegend: .=air, _=air with nothing below for 10+ blocks (void: falling = death), W=water source, w=flowing water, V=lava source, v=flowing lava, @=you, A=cobblestone, B=grass_block, C=dirt.\n"
+    }
+  ],
+  "self_prompting_state": 0,
+  "self_prompt": null,
+  "taskStart": 1795963914564,
+  "last_sender": null
+}

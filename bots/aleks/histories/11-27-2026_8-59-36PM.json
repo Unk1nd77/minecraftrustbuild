@@ -1,0 +1,302 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет, Unk1nd77! Как дела?"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: найди железо и скрафти ведро"
+    },
+    {
+        "role": "assistant",
+        "content": "Ща сделаю. !goal(\"Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.\")"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting zombie!\nI'm dying!"
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: -9.45, y: 73.00, z: 1.37 in the overworld dimension with the final message: 'Aleks was slain by Zombie'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "assistant",
+        "content": "Начинаю с верстака. !craftRecipe(\"crafting_table\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Нужны брёвна. !collectBlocks(\"oak_log\", 4)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting phantom!\nPicking up item!\nPicking up item!"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "!inventory"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nPicking up item!\nFighting phantom!\nFighting phantom!"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nPicking up item!\nFighting phantom!"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Есть 17 брёвен, крафчу верстак. !craftRecipe(\"crafting_table\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting phantom!"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Верстак готов, крафчу деревянную кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nYou do not have the resources to craft a wooden_pickaxe. It requires: oak_planks: 3, stick: 2.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Нужны доски. !craftRecipe(\"oak_planks\", 2)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting creeper!"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting creeper!\nPicking up item!"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Доски есть, крафчу кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nYou do not have the resources to craft a wooden_pickaxe. It requires: oak_planks: 3, stick: 2.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Что-то не так с досками, проверю инвентарь. !inventory"
+    },
+    {
+        "role": "system",
+        "content": "\nINVENTORY\n- oak_log: 16\n- dirt: 21\n- rotten_flesh: 2\n- oak_sapling: 5\n- stick: 5\n- leaf_litter: 43\nWEARING: Nothing\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Досок нет, только брёвна. Крафчу доски. !craftRecipe(\"oak_planks\", 2)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nFighting zombie!"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Сначала доски. !craftRecipe(\"oak_planks\", 2)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nPicking up item!"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Крафчу доски, потом кирку. !craftRecipe(\"oak_planks\", 2)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\n!!Code threw exception!!\nError: Error: Error: Event updateSlot:0 did not fire within timeout of 20000ms\nStack trace:\nundefined\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Крафт завис, проверю инвентарь. !inventory"
+    },
+    {
+        "role": "system",
+        "content": "\nINVENTORY\n- oak_planks: 4\n- oak_log: 15\n- dirt: 21\n- rotten_flesh: 2\n- oak_sapling: 5\n- stick: 5\n- leaf_litter: 45\nWEARING: Nothing\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Досок 4, нужно больше: на верстак и кирку. Попробую снова. !craftRecipe(\"oak_planks\", 2)"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: верстак уже стоит, осмотрись"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\n!!Code threw exception!!\nError: Error: Error: Event updateSlot:0 did not fire within timeout of 20000ms\nStack trace:\nundefined\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Планки пока не нужны: 4 досок и 5 палок хватит на кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCrafting wooden_pickaxe requires a crafting table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Верстак рядом, найду его. !searchForBlock(\"crafting_table\", 64)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nI'm stuck!\nI'm free."
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Ищу верстак, он должен быть рядом. !searchForBlock(\"crafting_table\", 64)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound crafting_table at (5, 78, -9). Navigating...\nPath not found, but attempting to navigate anyway using destructive movements.\nYou have reached at 5, 78, -9.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Дошёл до верстака, крафчу кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted wooden_pickaxe, you now have 1 wooden_pickaxe.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирка есть, теперь камень. !collectBlocks(\"stone\", 8)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCollected 8 stone.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Камень есть, делаю каменную кирку. !craftRecipe(\"stone_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nI'm stuck!\nI'm free."
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Проверю инвентарь, крафт мог зависнуть. !inventory"
+    },
+    {
+        "role": "system",
+        "content": "\nINVENTORY\n- oak_planks: 9\n- oak_log: 14\n- dirt: 18\n- rotten_flesh: 2\n- oak_sapling: 5\n- wooden_pickaxe: 1\n- leaf_litter: 45\n- stick: 3\n- cobblestone: 8\nWEARING: Nothing\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирки нет, наверное, отошёл от верстака. Возвращаюсь к нему. !goToCoordinates(5, 78, -9, 2)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 5, 78, -9.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Я у верстака, крафчу каменную кирку. !craftRecipe(\"stone_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nI'm stuck!\nI'm free."
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Проверю, скрафтилась ли кирка. !inventory"
+    },
+    {
+        "role": "system",
+        "content": "\nINVENTORY\n- oak_planks: 9\n- oak_log: 14\n- dirt: 18\n- rotten_flesh: 2\n- oak_sapling: 5\n- wooden_pickaxe: 1\n- leaf_litter: 45\n- stick: 3\n- cobblestone: 8\nWEARING: Nothing\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирка не крафтится. Гляну, что доступно. !craftable"
+    },
+    {
+        "role": "system",
+        "content": "\nCRAFTABLE_ITEMS\n- oak_planks\n- oak_wood\n- oak_slab\n- cobblestone_slab\n- chest\n- crafting_table\n- furnace\n- cobblestone_stairs\n- oak_fence\n- oak_stairs\n- cobblestone_wall\n- lever\n- oak_button\n- oak_pressure_plate\n- oak_door\n- oak_trapdoor\n- oak_boat\n- bowl\n- wooden_sword\n- wooden_shovel\n- wooden_pickaxe\n- wooden_axe\n- wooden_hoe\n- stone_sword\n- stone_shovel\n- stone_pickaxe\n- stone_axe\n- stone_hoe\n- stick\n- oak_sign\n- wooden_spear\n- stone_spear\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Каменная кирка в списке есть, пробую ещё раз. !craftRecipe(\"stone_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nI'm stuck!\nI'm free."
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Найти железо и скрафтить ведро: скрафтить верстак и деревянную кирку, добыть камень, сделать каменную кирку, найти и добыть 3 железной руды, сделать печку и выплавить железо, скрафтить bucket, затем отдать Unk1nd77 или сообщить ему.'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирка всё не крафтится, проверю, есть ли верстак рядом. !nearbyBlocks"
+    },
+    {
+        "role": "system",
+        "content": "\nNEARBY_BLOCKS\n- stone\n- grass_block\n- dirt\n- gravel\n- copper_ore\n- leaf_litter\n- oak_leaves\n- oak_log\n- Block Below: stone\n- Block at Legs: air\n- Block at Head: air\n- First Solid Block Above Head: none\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Верстака рядом нет, иду к нему на (5,78,-9). !goToCoordinates(5, 78, -9, 2)"
+    }
+]

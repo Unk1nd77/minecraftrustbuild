@@ -1,0 +1,22 @@
+[
+    {
+        "role": "system",
+        "content": "\nMAP around you (you are '@' at x=1 y=63 z=4; feet level = y63). Each layer is a top view: columns are x from -3 (left) to 5 (right), rows are z from 0 (top, north) to 8 (bottom, south).\n\nLayer y=64:\n        -3  -2  -1   0   1   2   3   4   5\n    0    .   .   w   W   A   v   .   .   .\n    1    .   .   .   A   V   v   .   .   .\n    2    .   .   v   v   v   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   .   .   B   @   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n    6    .   .   .   .   .   .   .   .   .\n    7    .   .   .   .   .   .   .   .   .\n    8    .   .   .   .   .   .   .   .   .\n\nLayer y=63 (your feet):\n        -3  -2  -1   0   1   2   3   4   5\n    0    .   .   w   C   C   D   D   D   D\n    1    .   .   A   C   C   D   D   D   D\n    2    .   .   v   D   D   D   D   D   .\n    3    .   .   .   D   D   D   .   .   .\n    4    .   .   .   D   @   D   .   .   .\n    5    .   .   .   D   D   D   .   .   .\n    6    .   .   .   .   .   .   .   .   .\n    7    .   .   .   .   .   .   .   .   .\n    8    .   .   .   .   .   .   .   .   .\n\nLayer y=62 (what you stand on):\n        -3  -2  -1   0   1   2   3   4   5\n    0    .   .   w   C   C   C   C   C   C\n    1    .   .   A   C   C   C   C   C   C\n    2    .   .   v   C   C   C   C   C   C\n    3    .   .   .   C   C   C   .   .   .\n    4    .   .   .   C   D   C   .   .   .\n    5    .   .   .   C   C   C   .   .   .\n    6    .   .   .   .   .   .   .   .   .\n    7    .   .   .   .   .   .   .   .   .\n    8    .   .   .   .   .   .   .   .   .\n\nLayer y=61:\n        -3  -2  -1   0   1   2   3   4   5\n    0    _   _   w   C   C   C   C   C   C\n    1    _   _   A   C   C   C   C   C   C\n    2    _   _   v   C   C   C   C   C   C\n    3    _   _   _   C   C   C   _   _   _\n    4    _   _   _   C   C   C   _   _   _\n    5    _   _   _   C   C   C   _   _   _\n    6    _   _   _   _   _   _   _   _   _\n    7    _   _   _   _   _   _   _   _   _\n    8    _   _   _   _   _   _   _   _   _\n\nLegend: .=air, _=air with nothing below for 10+ blocks (void: falling = death), W=water source, w=flowing water, V=lava source, v=flowing lava, @=you, A=cobblestone, B=chest, C=dirt, D=grass_block.\n"
+    },
+    {
+        "role": "system",
+        "content": "Agent process restarted."
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Построй генератор булыжника. Он готов, когда есть клетка, в которую с одной стороны течёт вода, а с другой — лава; источники воды и лавы друг друга не касаются; ты ломаешь булыжник в этой клетке, и он появляется там снова. Как построить — решай сам. Проверить, что у тебя получается, можно своей командой checkGenerator (с восклицательным знаком впереди).'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "system",
+        "content": "Agent process restarted."
+    },
+    {
+        "role": "system",
+        "content": "Agent process restarted."
+    }
+]

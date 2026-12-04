@@ -1,0 +1,258 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет! Я Алекс. !stats"
+    },
+    {
+        "role": "system",
+        "content": "\nSTATS\n- Position: x: 1.50, y: 64.00, z: 1.50\n- Gamemode: survival\n- Health: 20 / 20\n- Hunger: 20 / 20\n- Biome: river\n- Weather: Clear\n- Time: Afternoon- Current Action: Idle\n- Nearby Human Players: None.\n- Nearby Bot Players: None.\nAgent Modes:\n- self_preservation(ON)\n- unstuck(ON)\n- cowardice(OFF)\n- self_defense(ON)\n- hunting(OFF)\n- item_collecting(OFF)\n- torch_placing(ON)\n- elbow_room(ON)\n- idle_staring(ON)\n- cheat(OFF)\n\n"
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Построй генератор булыжника. Он готов, когда есть клетка, в которую с одной стороны течёт вода, а с другой — лава; источники воды и лавы друг друга не касаются; ты ломаешь булыжник в этой клетке, и он появляется там снова. Как построить — решай сам. Проверить, что у тебя получается, можно своей командой checkGenerator (с восклицательным знаком впереди).'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Инвентарь пуст, так что сначала осмотрюсь и проверю, что есть рядом.\n\n!inventory"
+    },
+    {
+        "role": "system",
+        "content": "\nINVENTORY: Nothing\nWEARING: Nothing\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Инвентарь пуст, но рядом сундук. Загляну в него. !viewChest"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nThe chest contains:\n1 lava_bucket\n1 ice\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Беру лаву и лёд из сундука. Потом сделаю кирку из дерева.\n\n!takeFromChest(\"lava_bucket\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nSuccessfully took 1 lava_bucket from the chest.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь лёд. !takeFromChest(\"ice\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nSuccessfully took 1 ice from the chest.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь нужна кирка, так что сначала добуду дерево. !collectBlocks(\"oak_log\", 4)"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nI'm stuck!\nI'm free."
+    },
+    {
+        "role": "system",
+        "content": "You are self-prompting with the goal: 'Построй генератор булыжника. Он готов, когда есть клетка, в которую с одной стороны течёт вода, а с другой — лава; источники воды и лавы друг друга не касаются; ты ломаешь булыжник в этой клетке, и он появляется там снова. Как построить — решай сам. Проверить, что у тебя получается, можно своей командой checkGenerator (с восклицательным знаком впереди).'. Your next response MUST contain a command with this syntax: !commandName. Respond:"
+    },
+    {
+        "role": "assistant",
+        "content": "Нужна кирка, добываю брёвна. !collectBlocks(\"oak_log\", 4)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFailed to collect oak_log: NoPath: No path to the goal!.\nCollected 3 oak_log.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Брёвен хватает, делаю доски. !craftRecipe(\"oak_planks\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted oak_planks, you now have 12 oak_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Доски есть, делаю верстак. !craftRecipe(\"crafting_table\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted crafting_table, you now have 1 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Верстак есть, теперь палки для кирки. !craftRecipe(\"stick\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted stick, you now have 4 stick.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Палки есть, делаю деревянную кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced crafting_table at (4, 65, 1).\nSuccessfully crafted wooden_pickaxe, you now have 1 wooden_pickaxe.\nFailed to collect crafting_table: NoPath: No path to the goal!.\nCollected 0 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирка есть. Смотрю, где строить. !lookAround"
+    },
+    {
+        "role": "system",
+        "content": "\nMAP around you (you are '@' at x=3 y=64 z=1; feet level = y64). Each layer is a top view: columns are x from -1 (left) to 7 (right), rows are z from -3 (top, north) to 5 (bottom, south).\n\nLayer y=65:\n        -1   0   1   2   3   4   5   6   7\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   @   .   .   .   .\n    2    .   .   .   .   .   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   .   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n\nLayer y=64 (your feet):\n        -1   0   1   2   3   4   5   6   7\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   @   A   .   .   .\n    2    .   .   .   .   .   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   B   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n\nLayer y=63 (what you stand on):\n        -1   0   1   2   3   4   5   6   7\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   C   C   C   C   C   C   .   .\n    1    .   C   C   C   C   A   C   .   .\n    2    .   C   C   C   C   C   C   .   .\n    3    .   C   C   C   .   .   .   .   .\n    4    .   C   C   C   .   .   .   .   .\n    5    .   .   C   C   .   .   .   .   .\n\nLayer y=62:\n        -1   0   1   2   3   4   5   6   7\n   -3    _   _   _   _   _   _   _   _   _\n   -2    _   _   _   _   _   _   _   _   _\n   -1    _   _   _   _   _   _   _   _   _\n    0    _   A   A   A   A   A   A   _   _\n    1    _   A   A   A   A   A   A   _   _\n    2    _   A   A   A   A   A   A   _   _\n    3    _   A   A   A   _   _   _   _   _\n    4    _   A   A   A   _   _   _   _   _\n    5    _   C   A   A   _   _   _   _   _\n\nLegend: .=air, _=air with nothing below for 10+ blocks (void: falling = death), W=water source, w=flowing water, V=lava source, v=flowing lava, @=you, A=dirt, B=chest, C=grass_block.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Иду на 5,64,1, чтобы лить лаву с 4 блоков. !goToCoordinates(5, 64, 1, 0)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 5, 64, 1.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Строю канал в траве: лава на x=1, вода на x=5, булыжник встретится в середине. Сначала встаю рядом с будущим каналом. !goToCoordinates(3, 64, 2, 0)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 3, 64, 2.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Копаю канал в траве по линии z=1, начиная с середины. !digAt(3, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke grass_block at (3, 63, 1). The dropped item lies at (3.8, 63.0, 1.6); walk next to it to pick it up.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Первый блок канала выкопан, копаю следующий. !digAt(2, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke grass_block at (2, 63, 1). The dropped item lies at (3.8, 63.0, 1.6); walk next to it to pick it up.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Копаю дальше, нужны клетки x=1 и x=4. !digAt(4, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke dirt at (4, 63, 1). The dropped item lies at (3.8, 63.0, 1.6); walk next to it to pick it up.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Копаю край для воды, x=5. !digAt(5, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCannot see the block (5, 63, 1) from here: another block is in the way. Try another spot.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Блок x=5 не виден, проверю карту. !lookAround"
+    },
+    {
+        "role": "system",
+        "content": "\nMAP around you (you are '@' at x=3 y=64 z=2; feet level = y64). Each layer is a top view: columns are x from -1 (left) to 7 (right), rows are z from -2 (top, north) to 6 (bottom, south).\n\nLayer y=65:\n        -1   0   1   2   3   4   5   6   7\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   .   .   .   .   .\n    2    .   .   .   .   @   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   .   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n    6    .   .   .   .   .   .   .   .   .\n\nLayer y=64 (your feet):\n        -1   0   1   2   3   4   5   6   7\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   .   A   .   .   .\n    2    .   .   .   .   @   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   B   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n    6    .   .   .   .   .   .   .   .   .\n\nLayer y=63 (what you stand on):\n        -1   0   1   2   3   4   5   6   7\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   A   A   A   A   A   A   .   .\n    1    .   A   A   .   .   .   A   .   .\n    2    .   A   A   A   A   A   A   .   .\n    3    .   A   A   A   .   .   .   .   .\n    4    .   A   A   A   .   .   .   .   .\n    5    .   .   A   A   .   .   .   .   .\n    6    .   .   .   .   .   .   .   .   .\n\nLayer y=62:\n        -1   0   1   2   3   4   5   6   7\n   -2    _   _   _   _   _   _   _   _   _\n   -1    _   _   _   _   _   _   _   _   _\n    0    _   C   C   C   C   C   C   _   _\n    1    _   C   C   C   C   C   C   _   _\n    2    _   C   C   C   C   C   C   _   _\n    3    _   C   C   C   _   _   _   _   _\n    4    _   C   C   C   _   _   _   _   _\n    5    _   A   C   C   _   _   _   _   _\n    6    _   _   _   _   _   _   _   _   _\n\nLegend: .=air, _=air with nothing below for 10+ blocks (void: falling = death), W=water source, w=flowing water, V=lava source, v=flowing lava, @=you, A=grass_block, B=chest, C=dirt.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Канал копается, осталось выкопать клетку лавы x=1. !digAt(1, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke grass_block at (1, 63, 1). The dropped item lies at (3.8, 63.0, 1.6); walk next to it to pick it up.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Канал готов: x=1..4 на y=63, стенки целы. Лаву лью в левый край, воду потом поставлю с правого. !placeAt(\"lava_bucket\", 1, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced lava at (1, 63, 1).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лава встала. Отхожу на твёрдую клетку справа, чтобы выкопать клетку для воды на x=5. !goToCoordinates(5, 64, 2, 0)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 5, 64, 2.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лава на месте. Копаю клетку для воды на x=5. !digAt(5, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke grass_block at (5, 63, 1). The dropped item lies at (5.8, 63.7, 1.7); walk next to it to pick it up.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лава течёт по каналу. Ставлю лёд в клетку x=5, он растает или я его сломаю, и появится вода. !placeAt(\"ice\", 5, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced ice at (5, 63, 1).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лёд стоит. Проверю, что получилось. !checkGenerator"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nWithin 10 blocks: water sources 0, flowing water 0, lava sources 1, flowing lava 3, cobblestone 0, obsidian 0, ice 1.\nlava_source: (1, 63, 1)\nice: (5, 63, 1)\nNo cobblestone block has water and lava next to it at the same time.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лава дотекла до x=4, лёд рядом. Ломаю лёд, на его месте появится водяной источник и встретится с текущей лавой в x=4. !digAt(5, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke ice at (5, 63, 1). No dropped item is visible near it (picked up or nothing dropped).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лёд сломан, на его месте должна появиться вода. Проверяю. !checkGenerator"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nWithin 10 blocks: water sources 1, flowing water 9, lava sources 1, flowing lava 2, cobblestone 1, obsidian 0, ice 0.\nwater_source: (5, 63, 1)\nlava_source: (1, 63, 1)\n8 flowing water/lava blocks are below your ground level (y<64): that flow goes down, off the surface.\nCobblestone with water on one side and lava on another: (4, 63, 1). If you break such a block and it appears again in the same cell, that is a working generator.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Булыжник стоит в (4, 63, 1): вода справа, лава слева, источники друг друга не касаются. Ломаю его и смотрю, вернётся ли он. !digAt(4, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke cobblestone at (4, 63, 1). No dropped item is visible near it (picked up or nothing dropped).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Сломал. Проверяю, появился ли булыжник снова. !checkGenerator"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nWithin 10 blocks: water sources 1, flowing water 9, lava sources 1, flowing lava 2, cobblestone 1, obsidian 0, ice 0.\nwater_source: (5, 63, 1)\nlava_source: (1, 63, 1)\n8 flowing water/lava blocks are below your ground level (y<64): that flow goes down, off the surface.\nCobblestone with water on one side and lava on another: (4, 63, 1). If you break such a block and it appears again in the same cell, that is a working generator.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Булыжник снова стоит в (4, 63, 1), вода и лава на месте, источники не касаются. Генератор работает. !endGoal"
+    },
+    {
+        "role": "system",
+        "content": "Self-prompting stopped."
+    },
+    {
+        "role": "assistant",
+        "content": "Генератор работает: булыжник возвращается в (4, 63, 1). Проверю, подобрался ли он. !inventory"
+    }
+]

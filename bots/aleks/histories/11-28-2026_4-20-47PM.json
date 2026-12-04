@@ -1,0 +1,70 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет! Я Aleks, рад тебя видеть!"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: алекс, построй генератор булыжника"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: все необходимое в сундукее"
+    },
+    {
+        "role": "assistant",
+        "content": "Сейчас гляну, что в сундуке. !viewChest"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nThe chest contains:\n1 lava_bucket\n1 ice\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Беру лаву и лёд. !takeFromChest(\"lava_bucket\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nSuccessfully took 1 lava_bucket from the chest.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь лёд. !takeFromChest(\"ice\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nSuccessfully took 1 ice from the chest.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Всё взял. Сначала осмотрюсь, чтобы выбрать безопасное место для генератора. !lookAround"
+    },
+    {
+        "role": "system",
+        "content": "\nMAP around you (you are '@' at x=0 y=64 z=2; feet level = y64). Each layer is a top view: columns are x from -4 (left) to 4 (right), rows are z from -2 (top, north) to 6 (bottom, south).\n\nLayer y=65:\n        -4  -3  -2  -1   0   1   2   3   4\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   .   .   .   .   A\n    2    .   .   .   .   @   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   .   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n    6    .   .   .   .   .   .   .   .   .\n\nLayer y=64 (your feet):\n        -4  -3  -2  -1   0   1   2   3   4\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   .   .   .   .   A\n    2    .   .   .   .   @   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   .   .   .   B   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n    6    .   .   .   .   .   .   .   .   .\n\nLayer y=63 (what you stand on):\n        -4  -3  -2  -1   0   1   2   3   4\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   C   C   C   C   C\n    1    .   .   .   .   C   C   C   C   D\n    2    .   .   .   .   C   C   C   C   C\n    3    .   .   .   .   C   C   C   .   .\n    4    .   .   .   .   C   C   C   .   .\n    5    .   .   .   .   C   C   C   .   .\n    6    .   .   .   .   .   .   .   .   .\n\nLayer y=62:\n        -4  -3  -2  -1   0   1   2   3   4\n   -2    _   _   _   _   _   _   _   _   _\n   -1    _   _   _   _   _   _   _   _   _\n    0    _   _   _   _   D   D   D   D   D\n    1    _   _   _   _   D   D   D   D   D\n    2    _   _   _   _   D   D   D   D   D\n    3    _   _   _   _   D   D   D   _   _\n    4    _   _   _   _   D   D   D   _   _\n    5    _   _   _   _   D   D   D   _   _\n    6    _   _   _   _   _   _   _   _   _\n\nLegend: .=air, _=air with nothing below for 10+ blocks (void: falling = death), W=water source, w=flowing water, V=lava source, v=flowing lava, @=you, A=oak_log, B=chest, C=grass_block, D=dirt.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Сначала сделаю воду: поставлю лёд и сломаю его. !placeAt(\"ice\", 2, 64, 2)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced ice at (2, 64, 2).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лёд стоит, теперь ломаю его, чтобы получить воду. !collectBlocks(\"ice\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCollected 1 ice.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Проверю, появилась ли вода на месте льда. !lookAround"
+    }
+]

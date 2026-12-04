@@ -1,0 +1,26 @@
+[
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nUnable to reach 1, 63, 4, you are 1 blocks away.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Я в одном блоке от выемки, возможно, предмет уже подобрался. Проверю инвентарь.\n\n!inventory"
+    },
+    {
+        "role": "system",
+        "content": "\nINVENTORY\n- oak_planks: 3\n- stick: 2\n- crafting_table: 1\n- bucket: 1\n- wooden_pickaxe: 1\n- dirt: 1\nWEARING: Nothing\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Дёрн в инвентарь не попал: земли всё ещё 1. Проверю, где лежит предмет. !entities"
+    },
+    {
+        "role": "system",
+        "content": "\nNEARBY_ENTITIES\n- Human player: Unk1nd77\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Предмета в списке нет, а земли всё ещё 1. Смотрю карту, чтобы понять, что с выемкой. !lookAround"
+    }
+]

@@ -1,0 +1,166 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: продолжи работу"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: алекс, построй генератор булыжника"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: продолжи работу"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет! Строю генератор булыжника, сначала к воде. !searchForBlock(\"water\", 32)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound water at (0, 64, 2). Navigating...\nFound non-destructive path.\nYou have reached at 0, 64, 2.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Воды нашел, но кирки нет. Сначала дерево. !collectBlocks(\"oak_log\", 4)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCollected 4 oak_log.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Дерево есть, делаю доски. !craftRecipe(\"oak_planks\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted oak_planks, you now have 12 oak_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь кирка. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nYou do not have the resources to craft a wooden_pickaxe. It requires: oak_planks: 3, stick: 2.\n"
+    },
+    {
+        "role": "system",
+        "content": "Agent process restarted."
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: алекс, построй генератор булыжника"
+    },
+    {
+        "role": "assistant",
+        "content": "Нужны палки для кирки. !craftRecipe(\"stick\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted stick, you now have 4 stick.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Палки есть, теперь кирка. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nCrafting wooden_pickaxe requires a crafting table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Нужен верстак. !craftRecipe(\"crafting_table\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted crafting_table, you now have 1 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Верстак есть, делаю кирку. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced crafting_table at (4, 64, 1).\nSuccessfully crafted wooden_pickaxe, you now have 1 wooden_pickaxe.\nCollected 1 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирка готова, лава есть. Иду к воде. !goToCoordinates(0, 64, 2, 2)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 2.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "У воды. Ставлю лаву рядом, чтобы получился генератор. !placeHere(\"lava\")"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 2, 63, 2.\nEquipped lava_bucket.\nUsed lava_bucket on grass_block.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лава поставлена, проверю, что получилось. !nearbyBlocks"
+    },
+    {
+        "role": "system",
+        "content": "\nNEARBY_BLOCKS\n- lava (flowing)\n- grass_block\n- water (source)\n- chest\n- lava (source)\n- dirt\n- water (flowing)\n- oak_leaves\n- oak_log\n- Block Below: grass_block\n- Block at Legs: air\n- Block at Head: air\n- First Solid Block Above Head: none\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лава и вода рядом, должен появиться булыжник. Пробую добыть. !collectBlocks(\"cobblestone\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nNo cobblestone nearby to collect.\nCollected 0 cobblestone.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лава и вода не соприкасаются, булыжника нет. Наберу воду в ведро, чтобы поставить её рядом с лавой. !useOn(\"bucket\", \"water\")"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 2.\nEquipped bucket.\nUsed bucket on water.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Вода в ведре. Лью её рядом с лавой. !placeHere(\"water\")"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 1, 63, 3.\nEquipped water_bucket.\nUsed water_bucket on grass_block.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Вода рядом с лавой, должен появиться булыжник. !collectBlocks(\"cobblestone\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nNo cobblestone nearby to collect.\nCollected 0 cobblestone.\n"
+    },
+    {
+        "role": "system",
+        "content": "Recent behaviors log: \nI'm dying!\nI'm dying!"
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: -1.50, y: -148.68, z: 3.50 in the overworld dimension with the final message: 'Aleks fell out of the world'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "assistant",
+        "content": "Булыжника всё ещё нет, гляну, что вокруг. !nearbyBlocks"
+    },
+    {
+        "role": "system",
+        "content": "\nNEARBY_BLOCKS\n- oak_leaves\n- oak_log\n- lava (flowing)\n- lava (source)\n- cobblestone\n- water (source)\n- water (flowing)\n- chest\n- Block Below: oak_leaves\n- Block at Legs: air\n- Block at Head: air\n- First Solid Block Above Head: none\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Булыжник в списке есть, но collect его не находит. Пойду к нему. !searchForBlock(\"cobblestone\", 32)"
+    }
+]

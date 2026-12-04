@@ -1,0 +1,26 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет! Я Aleks, рад встрече!"
+    },
+    {
+        "role": "system",
+        "content": "You died at position x: 1.50, y: 64.00, z: 1.50 in the overworld dimension with the final message: 'Aleks was killed'. Your place of death is saved as 'last_death_position' if you want to return. Previous actions were stopped and you have respawned."
+    },
+    {
+        "role": "assistant",
+        "content": "Меня убили, но я снова в строю! Иду к тебе, Unk1nd77. !goToPlayer(\"Unk1nd77\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached Unk1nd77.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Я рядом, Unk1nd77! Что будем делать?"
+    }
+]

@@ -1,0 +1,53 @@
+{
+  "memory": "Говорю по-русски. Задача Unk1nd77: построить генератор булыжника, затем идти на соседний остров с сундуком (у меня всё нужное есть). Генератор: (70,101,63), лава (69,102,62), вода (72,102,63). !newAction отключён, строю вручную. Лава опасна, тушить водой. Опасны фантомы, зомби, криперы. Смерти: (70,90,63), (66,225,21-24), (56,128,26); к последней не пройти (гранит, нет инструмента). Trapped_chest у (66,225,28), сейчас сундук не находится. Есть лёд и лава: лёд при разрушении даёт воду, можно для ...(Memory truncated to 500 chars. Compress it more next time)",
+  "turns": [
+    {
+      "role": "user",
+      "content": "Unk1nd77: вещи в инвентаре твоем"
+    },
+    {
+      "role": "assistant",
+      "content": "Понял, лава и лёд есть. Ломаю лёд, чтобы получить воду. !collectBlocks(\"ice\", 1)"
+    },
+    {
+      "role": "system",
+      "content": "Action output:\nFailed to collect ice: Error: Server did not break the block (spawn protection or not allowed here).\nCollected 0 ice.\n"
+    },
+    {
+      "role": "assistant",
+      "content": "Лёд тут не ломается (защита спавна). Проверю, что реально лежит в инвентаре. !inventory"
+    },
+    {
+      "role": "system",
+      "content": "\nINVENTORY\n- lava_bucket: 1\n- dirt: 1\nWEARING: Nothing\n"
+    },
+    {
+      "role": "assistant",
+      "content": "Я ошибся: льда у меня нет, только лава и земля. Но рядом есть вода, пойду к ней. !searchForBlock(\"water\", 32)"
+    },
+    {
+      "role": "system",
+      "content": "Action output:\nFound water at (67, 225, 26). Navigating...\nFound non-destructive path.\nYou have reached at 67, 225, 26.\n"
+    },
+    {
+      "role": "assistant",
+      "content": "Дошёл до воды. Возвращаюсь к Unk1nd77, чтобы сверить план. !goToPlayer(\"Unk1nd77\", 3)"
+    },
+    {
+      "role": "system",
+      "content": "Action output:\nFound non-destructive path.\nYou have reached Unk1nd77.\n"
+    },
+    {
+      "role": "assistant",
+      "content": "Я рядом. В инвентаре только ведро лавы, больше ничего нет. Воду нашёл на (67,225,26). Для генератора нужно ещё ведро и кирка. Можешь дать?"
+    },
+    {
+      "role": "user",
+      "content": "Unk1nd77: зачем тебе ведро?"
+    }
+  ],
+  "self_prompting_state": 0,
+  "self_prompt": null,
+  "taskStart": 1795804876097,
+  "last_sender": null
+}

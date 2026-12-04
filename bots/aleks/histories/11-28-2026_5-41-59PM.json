@@ -1,0 +1,194 @@
+[
+    {
+        "role": "system",
+        "content": "Коротко поздоровайся по-русски"
+    },
+    {
+        "role": "assistant",
+        "content": "Привет! Я Алекс, готов помогать."
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: алекс, построй генератор булыжника"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: все ресурсы у тебя. дальше решай сам"
+    },
+    {
+        "role": "user",
+        "content": "Unk1nd77: все необходимое в сундуке"
+    },
+    {
+        "role": "assistant",
+        "content": "Понял, сначала гляну, что в сундуке. !viewChest"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nThe chest contains:\n1 lava_bucket\n1 ice\n"
+    },
+    {
+        "role": "assistant",
+        "content": "В сундуке лава и лёд: лёд даст воду, лава останется на генератор. Сначала заберу всё. !takeFromChest(\"lava_bucket\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nSuccessfully took 1 lava_bucket from the chest.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь возьму лёд. !takeFromChest(\"ice\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 0, 64, 4.\nSuccessfully took 1 ice from the chest.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Проверю, что у меня есть, особенно кирка. !inventory"
+    },
+    {
+        "role": "system",
+        "content": "\nINVENTORY\n- lava_bucket: 1\n- ice: 1\nWEARING: Nothing\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирки нет, поэтому сначала дерево на кирку, лаву пока не трогаю. !collectBlocks(\"oak_log\", 5)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nNo more oak_log nearby to collect.\nCollected 4 oak_log.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Есть 4 бревна, делаю доски для верстака и кирки. !craftRecipe(\"oak_planks\", 3)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted oak_planks, you now have 12 oak_planks.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Досок хватит на верстак, палки и деревянную кирку. Начну с верстака. !craftRecipe(\"crafting_table\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted crafting_table, you now have 1 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Верстак есть, теперь палки для кирки. !craftRecipe(\"stick\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nSuccessfully crafted stick, you now have 4 stick.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Палки есть, теперь деревянная кирка. !craftRecipe(\"wooden_pickaxe\", 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced crafting_table at (4, 64, 1).\nSuccessfully crafted wooden_pickaxe, you now have 1 wooden_pickaxe.\nCollected 1 crafting_table.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирка готова, проверю инвентарь перед следующим шагом. !inventory"
+    },
+    {
+        "role": "system",
+        "content": "\nINVENTORY\n- stick: 2\n- wooden_pickaxe: 1\n- oak_planks: 3\n- lava_bucket: 1\n- oak_log: 2\n- ice: 1\n- crafting_table: 1\nWEARING: Nothing\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Кирка есть. Осмотрюсь, чтобы выбрать место для генератора. !lookAround"
+    },
+    {
+        "role": "system",
+        "content": "\nMAP around you (you are '@' at x=4 y=64 z=1; feet level = y64). Each layer is a top view: columns are x from 0 (left) to 8 (right), rows are z from -3 (top, north) to 5 (bottom, south).\n\nLayer y=65:\n         0   1   2   3   4   5   6   7   8\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   @   .   .   .   .\n    2    .   .   .   .   .   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   .   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n\nLayer y=64 (your feet):\n         0   1   2   3   4   5   6   7   8\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   @   .   .   .   .\n    2    .   .   .   .   .   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    A   .   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n\nLayer y=63 (what you stand on):\n         0   1   2   3   4   5   6   7   8\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    B   B   B   B   B   B   .   .   .\n    1    B   B   B   B   C   B   .   .   .\n    2    B   B   B   B   B   B   .   .   .\n    3    B   B   B   .   .   .   .   .   .\n    4    B   B   B   .   .   .   .   .   .\n    5    B   B   B   .   .   .   .   .   .\n\nLayer y=62:\n         0   1   2   3   4   5   6   7   8\n   -3    _   _   _   _   _   _   _   _   _\n   -2    _   _   _   _   _   _   _   _   _\n   -1    _   _   _   _   _   _   _   _   _\n    0    C   C   C   C   C   C   _   _   _\n    1    C   C   C   C   C   C   _   _   _\n    2    C   C   C   C   C   C   _   _   _\n    3    C   C   C   _   _   _   _   _   _\n    4    C   C   C   _   _   _   _   _   _\n    5    C   C   C   _   _   _   _   _   _\n\nLegend: .=air, _=air with nothing below for 10+ blocks (void: falling = death), W=water source, w=flowing water, V=lava source, v=flowing lava, @=you, A=chest, B=grass_block, C=dirt.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Остров маленький, вокруг пустота. Сделаю на нём траншею 1×3 в траве (x=1..3, z=1, y=63), стенки у неё со всех сторон, жидкость не утечёт. Начинаю копать. !digAt(3, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke grass_block at (3, 63, 1). The dropped item lies at (3.8, 63.0, 1.9); walk next to it to pick it up.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Первый блок убран, копаю следующий. !digAt(2, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke grass_block at (2, 63, 1). No dropped item is visible near it (picked up or nothing dropped).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Второй блок убран, теперь третий. !digAt(1, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke grass_block at (1, 63, 1). The dropped item lies at (1.2, 63.0, 1.8); walk next to it to pick it up.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Траншея готова, соберу выпавшую траву. !goToCoordinates(2, 63, 1, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 2, 63, 1.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Теперь выйду из траншеи и встану на безопасное расстояние от места, куда налью лаву. !goToCoordinates(5, 64, 1, 0)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 5, 64, 1.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Сначала поставлю лёд в дальний конец траншеи. Потом сломаю его, и он даст источник воды. !placeAt(\"ice\", 1, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced ice at (1, 63, 1).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лёд стоит, ломаю его, чтобы получить воду. !digAt(1, 63, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nBroke ice at (1, 63, 1). No dropped item is visible near it (picked up or nothing dropped).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лёд сломан, должна появиться вода. Проверю, где она и куда течёт, прежде чем лить лаву. !lookAround"
+    },
+    {
+        "role": "system",
+        "content": "\nMAP around you (you are '@' at x=5 y=64 z=1; feet level = y64). Each layer is a top view: columns are x from 1 (left) to 9 (right), rows are z from -3 (top, north) to 5 (bottom, south).\n\nLayer y=65:\n         1   2   3   4   5   6   7   8   9\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   @   .   .   .   .\n    2    .   .   .   .   .   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   .   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n\nLayer y=64 (your feet):\n         1   2   3   4   5   6   7   8   9\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    .   .   .   .   .   .   .   .   .\n    1    .   .   .   .   @   .   .   .   .\n    2    .   .   .   .   .   .   .   .   .\n    3    .   .   .   .   .   .   .   .   .\n    4    .   .   .   .   .   .   .   .   .\n    5    .   .   .   .   .   .   .   .   .\n\nLayer y=63 (what you stand on):\n         1   2   3   4   5   6   7   8   9\n   -3    .   .   .   .   .   .   .   .   .\n   -2    .   .   .   .   .   .   .   .   .\n   -1    .   .   .   .   .   .   .   .   .\n    0    A   A   A   A   A   .   .   .   .\n    1    W   w   w   B   A   .   .   .   .\n    2    A   A   A   A   A   .   .   .   .\n    3    A   A   .   .   .   .   .   .   .\n    4    A   A   .   .   .   .   .   .   .\n    5    A   A   .   .   .   .   .   .   .\n\nLayer y=62:\n         1   2   3   4   5   6   7   8   9\n   -3    _   _   _   _   _   _   _   _   _\n   -2    _   _   _   _   _   _   _   _   _\n   -1    _   _   _   _   _   _   _   _   _\n    0    B   B   B   B   B   _   _   _   _\n    1    B   B   B   B   B   _   _   _   _\n    2    B   B   B   B   B   _   _   _   _\n    3    B   B   _   _   _   _   _   _   _\n    4    B   B   _   _   _   _   _   _   _\n    5    B   B   _   _   _   _   _   _   _\n\nLegend: .=air, _=air with nothing below for 10+ blocks (void: falling = death), W=water source, w=flowing water, V=lava source, v=flowing lava, @=you, A=grass_block, B=dirt.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Вода идёт по траншее, а на другом конце стоит дёрн. Лаву лью с расстояния, поэтому сначала отхожу. !goToCoordinates(8, 64, 1, 0)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nFound non-destructive path.\nYou have reached at 8, 64, 1.\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Вода течёт по траншее, а дёрн на x=4 остаётся стенкой. Лаву лью сверху на этот дёрн, на (4,64,1): источник не касается воды, а поток стечёт на воду и даст камень. !placeAt(\"lava_bucket\", 4, 64, 1)"
+    },
+    {
+        "role": "system",
+        "content": "Action output:\nPlaced lava at (4, 64, 1).\n"
+    },
+    {
+        "role": "assistant",
+        "content": "Лава стоит. Смотрю, куда она растекается. !lookAround"
+    }
+]
