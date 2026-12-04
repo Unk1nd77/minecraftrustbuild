@@ -17,13 +17,16 @@
 | `mods/agent-npc/helper/` | помощник: мозг бота (`bot_brain.py`), наблюдатель скайблока, откат мира, прокси к модели |
 | `mods/agent-npc/helper/mindcraft/` | правки Mindcraft и mineflayer (diff) и профиль Алекса |
 | `bots/aleks/` | память бота (`memory.json` — скайблок, `memory-survival.json` — прежний мир), последний профиль, история разговоров |
+| `forks/mindcraft/` | бот Mindcraft (взят из mindcraft-bots/mindcraft) с нашими правками: профиль Aleks, порты, русский |
+| `forks/seeker-craft/` | первая проба бота на Rust (взят из XJungit/seeker-craft) с нашими правками; не используется |
+| `forks/azalea/` | библиотека бота на Rust (взята из azalea-rs/azalea) с правками под MC 26.3; нужна `forks/seeker-craft` |
 
 | Вне репозитория | Что это | Копия |
 |---|---|---|
-| `~/horizon-probe` | живой сервер: миры `skyblock` и `survival`, 100 автосохранений, логи | мир и мод — в релизе `skyblock-2026-12-04` |
+| `~/horizon-probe` | живой сервер: миры `skyblock` и `survival`, 100 автосохранений, логи | мир и мод — в релизе `skyblock-2026-12-04-v2` |
 | `~/horizon-src` | исходники Horizon (форк axqmx3/horizon), в них собирается мод | чужой код, берётся с GitHub |
-| `~/mindcraft` | бот Mindcraft со своими правками | репозиторий `Unk1nd77/mindcraft`, ветка `unk1nd77-edits` |
-| `~/seeker-craft` | первая проба бота на Azalea (до Mindcraft) | репозиторий `Unk1nd77/seeker-craft` |
+| `~/mindcraft` | рабочая копия бота, из неё его запускают скрипты помощника | `forks/mindcraft/` |
+| `~/seeker-craft` | рабочая копия первой пробы | `forks/seeker-craft/`, `forks/azalea/` |
 
 ## Как поднять последнюю сборку
 
@@ -31,5 +34,12 @@
    В `server.properties` впиши свой `management-server-secret` (в git он заменён заглушкой).
 2. Мир: распаковать `skyblock-world.tar.gz` из релиза в `~/horizon-probe/skyblock`, мод `agent_npc.hmod` —
    в `~/horizon-probe/horizon-mods/`. Пересобрать мод: `mods/agent-npc/build.sh` (нужен `~/horizon-src`).
-3. Бот: `~/mindcraft` из `Unk1nd77/mindcraft`, память — из `bots/aleks/` в `~/mindcraft/bots/Aleks/`.
+3. Бот: `cp -R forks/mindcraft ~/mindcraft`, в ней `npm install`; правки mineflayer — `mods/agent-npc/helper/mindcraft/*.diff`
+   и `physics-patch.js.txt`; память — из `bots/aleks/` в `~/mindcraft/bots/Aleks/`.
 4. Запуск бота и откат мира: `mods/agent-npc/helper/reset_skyblock.sh`; наблюдатель — `helper/watch_skyblock.py`.
+
+## История
+
+Одна линия коммитов по времени. Взятый чужой проект появляется одним коммитом «Взяли X из Y»
+со снимком той версии, от которой мы начали; дальше — наши правки с меткой `[seeker-craft]`,
+`[azalea]` или `[mindcraft]`. Чужая история до этой версии не переносится — она в исходных репозиториях.
