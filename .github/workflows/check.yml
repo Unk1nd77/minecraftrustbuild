@@ -1,0 +1,33 @@
+name: check
+
+# Быстрая проверка своего кода (без forks/): Python компилируется, JSON читается,
+# скрипты shell и JS без синтаксических ошибок. Сервер, мод и бот здесь не собираются:
+# для них нужны ~/horizon-src и живой мир.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Python компилируется
+        run: git ls-files -z '*.py' ':!forks' | xargs -0 -r python3 -m py_compile
+      - name: JSON читается
+        run: git ls-files -z '*.json' ':!forks' | xargs -0 -r -n1 python3 -m json.tool > /dev/null
+      - name: shell без ошибок синтаксиса
+        run: git ls-files -z '*.sh' ':!forks' | xargs -0 -r -n1 bash -n
+      - name: JS без ошибок синтаксиса
+        run: git ls-files -z '*.mjs' '*.js' ':!forks' | xargs -0 -r -n1 node --check
