@@ -1,0 +1,25 @@
+{
+    "name": "Aleks",
+    "model": {
+        "api": "openai",
+        "url": "http://127.0.0.1:8765/v1",
+        "model": "sonnet"
+    },
+    "embedding": {
+        "api": "openai",
+        "url": "http://127.0.0.1:8765/v1",
+        "model": "hash"
+    },
+    "modes": {
+        "self_preservation": true,
+        "unstuck": true,
+        "cowardice": false,
+        "self_defense": true,
+        "hunting": false,
+        "item_collecting": false,
+        "torch_placing": true,
+        "elbow_room": true,
+        "idle_staring": true,
+        "cheat": false
+    }
+}

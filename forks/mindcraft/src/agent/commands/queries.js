@@ -101,6 +101,13 @@ export const queryList = [
         }
     },
     {
+        name: "!lookAround",
+        description: "See a map of the blocks around you with coordinates: top-view layers from 2 below your feet to 1 above, 9x9 cells, liquids and void marked. Use it to decide exactly where to place or pour things.",
+        perform: function (agent) {
+            return pad(world.mapAround(agent.bot));
+        }
+    },
+    {
         name: "!nearbyBlocks",
         description: "Get the blocks near the bot.",
         perform: function (agent) {

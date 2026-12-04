@@ -1,5 +1,6 @@
 import { Vec3 } from 'vec3';
-import { Camera } from "./camera.js";
+// agent_npc: камера (библиотека gl) не собирается на маке; зрение выключено (allow_vision: false)
+class Camera { constructor() { throw new Error("vision disabled: gl not available"); } }
 import fs from 'fs';
 
 export class VisionInterpreter {

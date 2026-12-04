@@ -75,7 +75,10 @@ export function initBot(username) {
     const POSITION_THROTTLE_MS = 50;
     const originalWrite = bot._client.write.bind(bot._client);
     bot._client.write = function(name, data) {
-        if (name === 'position' || name === 'position_look' || name === 'look') {
+        // agent_npc: тормоз выключен — он придерживал пакеты шага таймером, а «конец такта» (tick_end)
+        // уходил сразу; шаг попадал в соседний такт, Horizon видел два шага за такт и кикал
+        // «Invalid move player packet». Mineflayer (physics.js) и так шлёт не больше одного шага за такт.
+        if (false && (name === 'position' || name === 'position_look' || name === 'look')) {
             const now = Date.now();
             if (now - lastPositionUpdate < POSITION_THROTTLE_MS) {
                 // Queue this packet so the last position update is never lost

@@ -308,6 +308,39 @@ export const actionsList = [
         })
     },
     {
+        name: '!placeAt',
+        description: 'Place a block, or pour a water/lava bucket, into the exact cell x,y,z while standing where you are (the cell must be within 4.5 blocks and have a solid neighbour you can see). Does not walk to the cell. Use !lookAround first to choose the cell. Item can be a block name, water_bucket or lava_bucket.',
+        params: {
+            'item': { type: 'BlockOrItemName', description: 'The block, water_bucket or lava_bucket.' },
+            'x': { type: 'int', description: 'The x coordinate of the cell.', domain: [-Infinity, Infinity] },
+            'y': { type: 'int', description: 'The y coordinate of the cell.', domain: [-64, 320] },
+            'z': { type: 'int', description: 'The z coordinate of the cell.', domain: [-Infinity, Infinity] }
+        },
+        perform: runAsAction(async (agent, item, x, y, z) => {
+            await skills.placeAt(agent.bot, item, x, y, z);
+        })
+    },
+    {
+        name: '!digAt',
+        description: 'Break the exact block x,y,z while standing where you are (within 4.5 blocks, visible). Does not walk. Refuses to break the block you stand on. Use !lookAround first to choose the block. Reports where the dropped item landed.',
+        params: {
+            'x': { type: 'int', description: 'The x coordinate of the block.', domain: [-Infinity, Infinity] },
+            'y': { type: 'int', description: 'The y coordinate of the block.', domain: [-64, 320] },
+            'z': { type: 'int', description: 'The z coordinate of the block.', domain: [-Infinity, Infinity] }
+        },
+        perform: runAsAction(async (agent, x, y, z) => {
+            await skills.digAt(agent.bot, x, y, z);
+        })
+    },
+    {
+        name: '!checkGenerator',
+        description: 'Look at the water, lava, cobblestone and obsidian around you (10 blocks) and report facts: where the sources are, whether a water source touches lava, which flow goes off the surface, and which cobblestone has water and lava next to it. Does not move or change anything.',
+        params: {},
+        perform: runAsAction(async (agent) => {
+            await skills.checkGenerator(agent.bot);
+        })
+    },
+    {
         name: '!attack',
         description: 'Attack and kill the nearest entity of a given type.',
         params: {'type': { type: 'string', description: 'The type of entity to attack.'}},

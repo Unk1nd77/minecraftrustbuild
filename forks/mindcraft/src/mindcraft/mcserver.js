@@ -146,7 +146,8 @@ export async function getServer(host, port, version) {
      if (!isSupported)
         throw new Error(`MC server was found ${serverString}, but version is unsupported. Supported versions are: ${mc.supportedVersions.join(", ")}.`);
     else if (version !== "auto" && server.version !== version)
-        throw new Error(`MC server was found ${serverString}, but version is incorrect. Expected ${version}, but found ${server.version}. Check the server version in settings.js.`);
+        // agent_npc: сервер 26.3 за переводчиком ViaProxy — клиент говорит на 26.1, это нормально
+        console.warn(`MC server ${serverString}: client speaks ${version} via ViaProxy.`);
     else
         console.log(`MC server found. ${serverString}`);
 

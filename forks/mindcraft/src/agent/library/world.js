@@ -1,3 +1,4 @@
+import Vec3 from 'vec3';
 import pf from 'mineflayer-pathfinder';
 import * as mc from '../../utils/mcdata.js';
 
@@ -428,4 +429,59 @@ export function getBiomeName(bot) {
      **/
     const biomeId = bot.world.getBiome(bot.entity.position);
     return mc.getAllBiomes()[biomeId].name;
+}
+
+
+// agent_npc: текстовая «карта вокруг» — модель видит, ЧТО и ГДЕ лежит (у !nearbyBlocks только названия).
+export function mapAround(bot, radius = 4, below = 2, above = 1) {
+    const me = bot.entity.position.floored();
+    const letters = new Map();
+    const special = { air: '.', cave_air: '.', void_air: '.', water: 'W', lava: 'V' };
+    let next = 'A'.charCodeAt(0);
+    const sym = (b) => {
+        if (!b) return '?';
+        if (b.name === 'water' || b.name === 'lava') {
+            const s = special[b.name];
+            return b.metadata === 0 ? s : s.toLowerCase();
+        }
+        if (special[b.name]) return special[b.name];
+        if (!letters.has(b.name)) {
+            let c = String.fromCharCode(next++);
+            while ('WVwv'.includes(c)) c = String.fromCharCode(next++);
+            letters.set(b.name, c);
+        }
+        return letters.get(b.name);
+    };
+    const voidBelow = (x, y, z) => {
+        for (let yy = y - 1; yy >= y - 10; yy--) {
+            const b = bot.blockAt(new Vec3(x, yy, z));
+            if (b && !special[b.name]) return false;
+            if (b && (b.name === 'water' || b.name === 'lava')) return false;
+        }
+        return true;
+    };
+    const xs = [], zs = [];
+    for (let d = -radius; d <= radius; d++) { xs.push(me.x + d); zs.push(me.z + d); }
+    let out = `MAP around you (you are '@' at x=${me.x} y=${me.y} z=${me.z}; feet level = y${me.y}). ` +
+        `Each layer is a top view: columns are x from ${xs[0]} (left) to ${xs[xs.length - 1]} (right), ` +
+        `rows are z from ${zs[0]} (top, north) to ${zs[zs.length - 1]} (bottom, south).\n`;
+    for (let dy = above; dy >= -below; dy--) {
+        const y = me.y + dy;
+        out += `\nLayer y=${y}${dy === 0 ? ' (your feet)' : dy === -1 ? ' (what you stand on)' : ''}:\n`;
+        out += '      ' + xs.map(x => String(x).padStart(4)).join('') + '\n';
+        for (const z of zs) {
+            let row = String(z).padStart(5) + ' ';
+            for (const x of xs) {
+                const isMe = (x === me.x && z === me.z && (dy === 0 || dy === 1));
+                let c = isMe ? '@' : sym(bot.blockAt(new Vec3(x, y, z)));
+                if (c === '.' && dy === -below && voidBelow(x, y, z)) c = '_';
+                row += c.padStart(4);
+            }
+            out += row + '\n';
+        }
+    }
+    const legend = [...letters.entries()].map(([n, c]) => `${c}=${n}`).join(', ');
+    out += `\nLegend: .=air, _=air with nothing below for 10+ blocks (void: falling = death), W=water source, ` +
+        `w=flowing water, V=lava source, v=flowing lava, @=you` + (legend ? ', ' + legend : '') + '.';
+    return out;
 }

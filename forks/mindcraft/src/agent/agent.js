@@ -283,7 +283,13 @@ export class Agent {
                     this.history.add(source, message);
                 }
                 let execute_res = await executeCommand(this, message);
-                if (execute_res) 
+                // agent_npc: длинный ответ (карта !lookAround и т. п.) в чат не шлём — сервер кикает за спам;
+                // кладём его в историю модели, игроку — короткая пометка.
+                if (execute_res && (execute_res.length > 400 || execute_res.split('\n').length > 6)) {
+                    this.history.add('system', execute_res);
+                    this.routeResponse(source, `(${user_command_name.substring(1)}: long result, given to the model)`);
+                }
+                else if (execute_res)
                     this.routeResponse(source, execute_res);
                 return true;
             }

@@ -2091,3 +2091,152 @@ export async function useToolOn(bot, toolName, targetName) {
     log(bot, `Used ${toolName} on ${block.name}.`);
     return true;
  }
+
+
+// agent_npc: поставить блок или вылить ведро в ТОЧНУЮ клетку, стоя на месте (без подхода вплотную).
+// Где ставить, решает модель (по !lookAround); здесь — только честное исполнение и честный ответ.
+export async function checkGenerator(bot, radius = 10) {
+    // Только факты о воде, лаве и булыжнике вокруг: где источники, касаются ли они, где они встречаются.
+    // Ничего не делает и не советует, как строить.
+    const names = ['water', 'lava', 'cobblestone', 'obsidian', 'ice'];
+    const ids = names.map(n => bot.registry.blocksByName[n]?.id).filter(x => x !== undefined);
+    const found = bot.findBlocks({ matching: ids, maxDistance: radius, count: 2000 });
+    const kind = (b) => {
+        if (!b) return 'none';
+        if (b.name === 'water' || b.name === 'lava') {
+            const lvl = Number(b.getProperties().level ?? 0);
+            return b.name + (lvl === 0 ? '_source' : '_flow');
+        }
+        return b.name;
+    };
+    const at = (v) => kind(bot.blockAt(v));
+    const pos = (v) => `(${v.x}, ${v.y}, ${v.z})`;
+    const by = {};
+    for (const v of found) { const k = at(v); (by[k] = by[k] || []).push(v); }
+    const n = (k) => (by[k] || []).length;
+    const lines = [`Within ${radius} blocks: water sources ${n('water_source')}, flowing water ${n('water_flow')}, ` +
+                   `lava sources ${n('lava_source')}, flowing lava ${n('lava_flow')}, cobblestone ${n('cobblestone')}, ` +
+                   `obsidian ${n('obsidian')}, ice ${n('ice')}.`];
+    for (const k of ['water_source', 'lava_source', 'obsidian', 'ice'])
+        if (n(k)) lines.push(`${k}: ` + by[k].slice(0, 6).map(pos).join(' '));
+    const side = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
+    const all6 = side.concat([[0, -1, 0]]);
+    for (const w of (by['water_source'] || []))
+        for (const d of all6) {
+            const k = at(w.offset(...d));
+            if (k.startsWith('lava')) lines.push(`Water source ${pos(w)} directly touches ${k} at ${pos(w.offset(...d))}.`);
+        }
+    const ground = Math.floor(bot.entity.position.y) - 1;
+    const low = found.filter(v => at(v).endsWith('_flow') && v.y < ground);
+    if (low.length) lines.push(`${low.length} flowing water/lava blocks are below your ground level (y<${ground + 1}): that flow goes down, off the surface.`);
+    const meet = [];
+    for (const v of (by['cobblestone'] || [])) {
+        const ks = side.map(d => at(v.offset(...d)));
+        if (ks.some(k => k.startsWith('water')) && ks.some(k => k.startsWith('lava'))) meet.push(v);
+    }
+    if (meet.length) lines.push(`Cobblestone with water on one side and lava on another: ` + meet.slice(0, 6).map(pos).join(' ') +
+                                `. If you break such a block and it appears again in the same cell, that is a working generator.`);
+    else lines.push(`No cobblestone block has water and lava next to it at the same time.`);
+    log(bot, lines.join('\n'));
+    return true;
+}
+
+export async function digAt(bot, x, y, z) {
+    // Сломать ровно блок x,y,z, стоя на месте. Не ходит. Отказывает, если блок держит самого бота.
+    const t = new Vec3(Math.floor(x), Math.floor(y), Math.floor(z));
+    const block = bot.blockAt(t);
+    if (!block) { log(bot, `The cell ${t} is not loaded.`); return false; }
+    const soft = ['air', 'cave_air', 'void_air', 'water', 'lava'];
+    if (soft.includes(block.name)) { log(bot, `There is no block to break at ${t}: it is ${block.name}.`); return false; }
+    const p = bot.entity.position;
+    const standY = Math.floor(p.y) - 1;
+    const under = new Set();
+    for (const dx of [-0.3, 0.3]) for (const dz of [-0.3, 0.3])
+        under.add(`${Math.floor(p.x + dx)},${standY},${Math.floor(p.z + dz)}`);
+    if (under.has(`${t.x},${t.y},${t.z}`)) {
+        log(bot, `Refused: ${block.name} at ${t} is the block you are standing on. Breaking it would drop you. Stand elsewhere first.`);
+        return false;
+    }
+    const feet = p.floored();
+    if (t.equals(feet) || t.equals(feet.offset(0, 1, 0))) { log(bot, `The block ${t} is in your own cell.`); return false; }
+    const eye = p.offset(0, 1.62, 0);
+    const dist = eye.distanceTo(t.offset(0.5, 0.5, 0.5));
+    if (dist > 4.5) { log(bot, `The block ${t} is too far (${dist.toFixed(1)} blocks, reach is 4.5); move closer first.`); return false; }
+    let seen = false;
+    for (const f of [[0.5, 1, 0.5], [0.5, 0.5, 0], [0.5, 0.5, 1], [0, 0.5, 0.5], [1, 0.5, 0.5], [0.5, 0, 0.5]]) {
+        await bot.lookAt(t.offset(f[0], f[1], f[2]), true);
+        await new Promise(resolve => bot.once('physicsTick', resolve));
+        const hit = bot.blockAtCursor(5);
+        if (hit && hit.position.equals(t)) { seen = true; break; }
+    }
+    if (!seen) { log(bot, `Cannot see the block ${t} from here: another block is in the way. Try another spot.`); return false; }
+    if (bot.game.gameMode !== 'creative') {
+        await bot.tool.equipForBlock(block);
+        if (!block.canHarvest(bot.heldItem ? bot.heldItem.type : null)) { log(bot, `You lack the right tool to get ${block.name}.`); return false; }
+    }
+    try { await bot.dig(block, 'ignore'); }
+    catch (err) { log(bot, `Could not break ${block.name} at ${t}: ${err.message}`); return false; }
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    const drop = bot.nearestEntity(e => e.name === 'item' && e.position.distanceTo(t.offset(0.5, 0.5, 0.5)) < 3);
+    let where = 'No dropped item is visible near it (picked up or nothing dropped).';
+    if (drop) {
+        const d = drop.position;
+        where = d.y < t.y - 1.5 ? `The dropped item is falling (y ${d.y.toFixed(1)}): probably lost into the void.`
+            : `The dropped item lies at (${d.x.toFixed(1)}, ${d.y.toFixed(1)}, ${d.z.toFixed(1)}); walk next to it to pick it up.`;
+    }
+    log(bot, `Broke ${block.name} at ${t}. ${where}`);
+    return true;
+}
+
+export async function placeAt(bot, itemName, x, y, z) {
+    const t = new Vec3(Math.floor(x), Math.floor(y), Math.floor(z));
+    let item = itemName === 'water' ? 'water_bucket' : itemName === 'lava' ? 'lava_bucket' : itemName;
+    const invItem = bot.inventory.findInventoryItem(item);
+    if (!invItem) { log(bot, `You have no ${item}.`); return false; }
+    const target = bot.blockAt(t);
+    if (!target) { log(bot, `The cell ${t} is not loaded.`); return false; }
+    const feet = bot.entity.position.floored();
+    if (t.equals(feet) || t.equals(feet.offset(0, 1, 0))) {
+        log(bot, `You are standing in the cell ${t}; step to another cell first.`);
+        return false;
+    }
+    const empty = ['air', 'cave_air', 'void_air', 'water', 'lava', 'short_grass', 'tall_grass', 'grass', 'snow', 'fern', 'dead_bush'];
+    if (!empty.includes(target.name)) { log(bot, `The cell ${t} is not empty: ${target.name} is there.`); return false; }
+    const eye = bot.entity.position.offset(0, 1.62, 0);
+    const dist = eye.distanceTo(t.offset(0.5, 0.5, 0.5));
+    if (dist > 4.5) { log(bot, `The cell ${t} is too far (${dist.toFixed(1)} blocks, reach is 4.5); move closer first.`); return false; }
+    const faceIndex = (v) => v.y === -1 ? 0 : v.y === 1 ? 1 : v.z === -1 ? 2 : v.z === 1 ? 3 : v.x === -1 ? 4 : 5;
+    const dirs = [new Vec3(0, -1, 0), new Vec3(0, 0, -1), new Vec3(0, 0, 1), new Vec3(1, 0, 0), new Vec3(-1, 0, 0), new Vec3(0, 1, 0)];
+    let support = null, faceVec = null;
+    for (const d of dirs) {
+        const b = bot.blockAt(t.plus(d));
+        if (!b || empty.includes(b.name)) continue;
+        const fv = new Vec3(-d.x, -d.y, -d.z); // от опоры к целевой клетке
+        const facePoint = b.position.offset(0.5 + fv.x * 0.5, 0.5 + fv.y * 0.5, 0.5 + fv.z * 0.5);
+        await bot.lookAt(facePoint, true);
+        await new Promise(resolve => bot.once('physicsTick', resolve));
+        const hit = bot.blockAtCursor(5);
+        if (hit && hit.position.equals(b.position) && hit.face === faceIndex(fv)) { support = b; faceVec = fv; break; }
+    }
+    if (!support) {
+        log(bot, `Cannot reach a face to place on at ${t} from here: no solid neighbour of that cell is visible from where you stand (something blocks the view or the cell hangs in the air). Try another spot.`);
+        return false;
+    }
+    try {
+        await bot.equip(invItem, 'hand');
+        await new Promise(resolve => bot.once('physicsTick', resolve));
+        if (item.endsWith('_bucket')) await bot.activateItem();
+        else await bot.placeBlock(support, faceVec);
+    } catch (err) {
+        // placeBlock иногда бросает ошибку, хотя блок поставлен: итог ниже проверяем по миру
+    }
+    await new Promise(resolve => setTimeout(resolve, 600));
+    const now = bot.blockAt(t);
+    const expected = item === 'water_bucket' ? 'water' : item === 'lava_bucket' ? 'lava' : itemName;
+    if (now && now.name !== target.name) {
+        log(bot, now.name === expected ? `Placed ${expected} at ${t}.` : `At ${t} there is now ${now.name} (you used ${item}).`);
+        return true;
+    }
+    log(bot, `Nothing changed at ${t} (still ${target.name}).`);
+    return false;
+}
